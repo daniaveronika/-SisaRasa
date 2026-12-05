@@ -1,0 +1,8 @@
+
+backend/kasir/auth-data.json
+backend/kasir/auth-data.json.tmp
+backend/kasir/transaksi-data.json
+backend/kasir/transaksi-data.json.tmp
+__pycache__/
+test_streamlit.py
+.env

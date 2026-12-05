@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Sign In | SisaRasa</title>
+
+    <link rel="preconnect"
+          href="https://fonts.googleapis.com">
+
+    <link rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/login.css">
+
+    <script defer src="/js/login.js"></script>
+
+</head>
+
+<body>
+
+    <main class="auth-layout" id="auth-layout">
+
+        <!-- LOGO AND WAVY BACKGROUND -->
+
+        <section class="brand-panel">
+
+            <svg class="wave"
+                 viewBox="0 0 720 900"
+                 preserveAspectRatio="none"
+                 aria-hidden="true">
+
+                <path
+                    fill="#ffffff"
+                    d="
+                        M 0 0
+                        H 170
+                        C 190 85 270 100 330 45
+                        C 410 -35 550 70 505 170
+                        C 430 280 530 325 600 320
+                        C 750 305 760 475 630 515
+                        C 540 545 535 640 600 690
+                        C 675 750 610 870 515 835
+                        C 440 785 370 835 355 900
+                        H 0
+                        Z
+                    "
+                />
+
+            </svg>
+
+            <img class="brand-logo"
+                 src="/assets/logo.svg"
+                 alt="SisaRasa">
+
+        </section>
+
+        <!-- FORM AREA -->
+
+        <section class="form-panel">
+
+            <div class="auth-content">
+
+                <!-- SIGN IN -->
+
+                <form id="login-form"
+                      class="auth-form"
+                      novalidate>
+
+                    <div class="form-heading">
+
+                        <h1>Sign In</h1>
+
+                        <p>
+                            Sign in to access your analytics dashboard.
+                        </p>
+
+                    </div>
+
+                    <div class="field">
+
+                        <label for="username">
+                            Username
+                        </label>
+
+                        <input type="text"
+                               id="username"
+                               autocomplete="username"
+                               placeholder="Enter your username">
+
+                        <small class="field-error"
+                               id="username-error"></small>
+
+                    </div>
+
+                    <div class="field">
+
+                        <div class="label-row">
+
+                            <label for="password">
+                                Password
+                            </label>
+
+                            <button type="button"
+                                    class="text-button"
+                                    id="forgot-button">
+                                Forgot password?
+                            </button>
+
+                        </div>
+
+                        <div class="password-wrapper">
+
+                            <input type="password"
+                                   id="password"
+                                   autocomplete="current-password"
+                                   placeholder="Enter your password">
+
+                            <button type="button"
+                                    class="toggle-password"
+                                    data-target="password"
+                                    aria-label="Show password">
+
+                                <svg viewBox="0 0 24 24"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="1.7">
+
+                                    <path d="M2 12s3.5-7 10-7
+                                             10 7 10 7-3.5 7-10 7
+                                             S2 12 2 12Z"/>
+
+                                    <circle cx="12" cy="12" r="3"/>
+
+                                </svg>
+
+                            </button>
+
+                        </div>
+
+                        <small class="field-error"
+                               id="password-error"></small>
+
+                    </div>
+
+                    <button type="submit"
+                            class="primary-button"
+                            id="login-button">
+
+                        Sign In
+
+                    </button>
+
+                    <p class="form-footer">
+
+                        Don't have an account?
+
+                        <button type="button"
+                                class="text-button"
+                                id="register-info">
+
+                            Contact Admin
+
+                        </button>
+
+                    </p>
+
+                </form>
+
+                <!-- FORGOT PASSWORD -->
+
+                <form id="forgot-form"
+                      class="auth-form"
+                      hidden
+                      novalidate>
+
+                    <div class="form-heading">
+
+                        <h1>Forgot Password</h1>
+
+                        <p>
+                            Enter the email address associated
+                            with your account.
+                        </p>
+
+                    </div>
+
+                    <div class="field">
+
+                        <label for="email">
+                            Email
+                        </label>
+
+                        <input type="email"
+                               id="email"
+                               autocomplete="email"
+                               placeholder="Enter your email">
+
+                        <small class="field-error"
+                               id="email-error"></small>
+
+                    </div>
+
+                    <button type="submit"
+                            class="primary-button"
+                            id="send-email">
+
+                        Send Email
+
+                    </button>
+
+                    <p class="form-footer">
+
+                        Remember password?
+
+                        <button type="button"
+                                class="text-button"
+                                data-back-login>
+
+                            Login Here
+
+                        </button>
+
+                    </p>
+
+                </form>
+
+                <!-- RESET PASSWORD -->
+
+                <form id="reset-form"
+                      class="auth-form"
+                      hidden
+                      novalidate>
+
+                    <div class="form-heading">
+
+                        <h1>Forgot Password</h1>
+
+                        <p>
+                            Set your new password. Your new password
+                            must be different from your current password.
+                        </p>
+
+                    </div>
+
+                    <div class="field">
+
+                        <label for="new-password">
+                            New Password
+                        </label>
+
+                        <input type="password"
+                               id="new-password"
+                               autocomplete="new-password"
+                               placeholder="Minimum 8 characters">
+
+                        <small class="field-error"
+                               id="new-password-error"></small>
+
+                    </div>
+
+                    <div class="field">
+
+                        <label for="confirm-password">
+                            Confirm Password
+                        </label>
+
+                        <input type="password"
+                               id="confirm-password"
+                               autocomplete="new-password"
+                               placeholder="Confirm your password">
+
+                        <small class="field-error"
+                               id="confirm-password-error"></small>
+
+                    </div>
+
+                    <button type="submit"
+                            class="primary-button"
+                            id="reset-button">
+
+                        Reset Password
+
+                    </button>
+
+                    <p class="form-footer">
+
+                        <button type="button"
+                                class="text-button"
+                                data-back-login>
+
+                            Back to Sign In
+
+                        </button>
+
+                    </p>
+
+                </form>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- ERROR / SUCCESS POPUP -->
+
+    <dialog id="notification-modal">
+
+        <div class="modal-content">
+
+            <div class="modal-icon"
+                 id="modal-icon">
+                !
+            </div>
+
+            <h2 id="modal-message"></h2>
+
+            <button class="modal-button"
+                    id="modal-close">
+
+                Try Again
+
+            </button>
+
+        </div>
+
+    </dialog>
+
+</body>
+
+</html>

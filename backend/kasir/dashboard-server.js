@@ -246,6 +246,14 @@ const server = http.createServer(
     async (request, response) => {
 
         try {
+            if (await require("./auth-api")(request, response)) {
+                return;
+            }
+
+            if (await handleTransaksi(request, response)) {
+                return;
+            }
+
 
             /* =================================
                API TRANSAKSI, TENANT, VOUCHER
