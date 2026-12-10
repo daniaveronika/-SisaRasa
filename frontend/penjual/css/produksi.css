@@ -1,0 +1,33 @@
+/* Production: daily input and production history */
+#productionForm .form-grid {
+  align-items: start;
+}
+#productionForm input[type="number"] {
+  font-variant-numeric: tabular-nums;
+}
+#productionForm .check-field {
+  width: fit-content;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #f4f8f1;
+}
+#productionForm .form-actions {
+  margin-top: 2px;
+}
+#productionTable {
+  margin-top: 8px;
+}
+#productionTable td:nth-child(3),
+#productionTable td:nth-child(4),
+#productionTable td:nth-child(5) {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+#productionTable td:nth-child(5) {
+  color: #b36a36;
+}
+@media (max-width: 700px) {
+  #productionForm .check-field {
+    width: 100%;
+  }
+}

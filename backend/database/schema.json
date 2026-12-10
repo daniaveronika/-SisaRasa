@@ -1,0 +1,63 @@
+{
+  "description": "Struktur data JSON Seller saat ini; bukan skema SQLite.",
+  "collections": {
+    "users": [
+      "id",
+      "name",
+      "username",
+      "password",
+      "role",
+      "tenantId"
+    ],
+    "products": [
+      "id",
+      "tenantId",
+      "name",
+      "category",
+      "description",
+      "price",
+      "stock",
+      "image",
+      "available"
+    ],
+    "productions": [
+      "id",
+      "tenantId",
+      "productId",
+      "product",
+      "produced",
+      "sold",
+      "leftover",
+      "date",
+      "weather",
+      "holiday",
+      "createdAt"
+    ],
+    "flashSales": [
+      "id",
+      "tenantId",
+      "productId",
+      "product",
+      "normalPrice",
+      "discountPrice",
+      "stock",
+      "remaining",
+      "startAt",
+      "endAt",
+      "bestBefore",
+      "active",
+      "status",
+      "createdAt"
+    ],
+    "vouchers": [
+      "id",
+      "code",
+      "tenantId",
+      "flashSaleId",
+      "status",
+      "expiresAt",
+      "usedAt"
+    ]
+  },
+  "sales_source": "backend/kasir/transaksi-data.json"
+}
