@@ -1,0 +1,31 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+**/serviceAccountKey.json
+**/*-service-account*.json
+
+# Runtime data and temporary writes
+backend/kasir/auth-data.json
+backend/kasir/auth-data.json.tmp
+backend/kasir/transaksi-data.json
+backend/kasir/transaksi-data.json.tmp
+backend/database/*.tmp
+backend/database/*.bak
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+backend/penjual/ml-service/*.joblib
+
+# Node
+node_modules/
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

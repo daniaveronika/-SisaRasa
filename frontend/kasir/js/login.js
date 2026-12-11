@@ -1,0 +1,417 @@
+
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+let resetToken = null;
+
+/* =========================================
+   FORM NAVIGATION
+========================================= */
+
+function showForm(name) {
+    $("login-form").hidden = name !== "login";
+    $("forgot-form").hidden = name !== "forgot";
+    $("reset-form").hidden = name !== "reset";
+
+    $("auth-layout").classList.toggle(
+        "reverse",
+        name !== "login"
+    );
+
+    clearErrors();
+}
+
+/* =========================================
+   VALIDATION
+========================================= */
+
+function showError(id, message) {
+    const input = $(id);
+    const error = $(id + "-error");
+
+    if (input) input.classList.add("invalid");
+    if (error) error.textContent = message;
+}
+
+function clearErrors() {
+    document.querySelectorAll(".field-error")
+        .forEach(element => {
+            element.textContent = "";
+        });
+
+    document.querySelectorAll(".invalid")
+        .forEach(element => {
+            element.classList.remove("invalid");
+        });
+}
+
+document.querySelectorAll("input").forEach(input => {
+    input.addEventListener("input", () => {
+        input.classList.remove("invalid");
+
+        const error = $(input.id + "-error");
+
+        if (error) {
+            error.textContent = "";
+        }
+    });
+});
+
+/* =========================================
+   POPUP
+========================================= */
+
+function showModal(
+    message,
+    success = false,
+    buttonText = "Try Again"
+) {
+    $("modal-message").textContent = message;
+
+    $("modal-icon").textContent =
+        success ? "✓" : "!";
+
+    $("modal-icon").classList.toggle(
+        "success",
+        success
+    );
+
+    $("modal-close").textContent = buttonText;
+
+    if (!$("notification-modal").open) {
+        $("notification-modal").showModal();
+    }
+}
+
+$("modal-close").addEventListener("click", () => {
+    $("notification-modal").close();
+});
+
+/* =========================================
+   API REQUEST
+========================================= */
+
+async function request(endpoint, body) {
+    const response = await fetch(
+        "/api/auth/" + endpoint,
+        {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            credentials: "same-origin",
+            body: JSON.stringify(body)
+        }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+        throw new Error(
+            result.message || "Something went wrong."
+        );
+    }
+
+    return result;
+}
+
+/* =========================================
+   ROLE REDIRECT
+========================================= */
+
+function redirectByRole(role) {
+    if (role === "kasir") {
+        window.location.replace("/dashboard");
+        return;
+    }
+
+    if (role === "tenant" || role === "penjual") {
+        const sellerURL =
+            window.location.protocol +
+            "//" +
+            window.location.hostname +
+            ":3102/pages/dashboard.html";
+
+        window.location.replace(sellerURL);
+        return;
+    }
+
+    showModal(
+        "Your account role is not available."
+    );
+}
+
+/* =========================================
+   LOGIN
+========================================= */
+
+$("login-form").addEventListener(
+    "submit",
+    async event => {
+        event.preventDefault();
+
+        clearErrors();
+
+        const username =
+            $("username").value.trim();
+
+        const password =
+            $("password").value;
+
+        let valid = true;
+
+        if (!username) {
+            showError(
+                "username",
+                "Username is required."
+            );
+
+            valid = false;
+        }
+
+        if (!password) {
+            showError(
+                "password",
+                "Password is required."
+            );
+
+            valid = false;
+        }
+
+        if (!valid) return;
+
+        const button = $("login-button");
+
+        button.disabled = true;
+        button.textContent = "Signing In...";
+
+        try {
+            const result = await request(
+                "login",
+                {
+                    username,
+                    password
+                }
+            );
+
+            if (!result.user || !result.user.role) {
+                throw new Error(
+                    "Data akun tidak valid."
+                );
+            }
+
+            redirectByRole(result.user.role);
+
+        } catch (error) {
+            showModal(error.message);
+
+        } finally {
+            button.disabled = false;
+            button.textContent = "Sign In";
+        }
+    }
+);
+
+/* =========================================
+   FORGOT PASSWORD
+========================================= */
+
+$("forgot-button").addEventListener(
+    "click",
+    () => showForm("forgot")
+);
+
+$("forgot-form").addEventListener(
+    "submit",
+    async event => {
+        event.preventDefault();
+
+        clearErrors();
+
+        const email =
+            $("email").value.trim();
+
+        const emailPattern =
+            /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+        if (!emailPattern.test(email)) {
+            showError(
+                "email",
+                "Please enter a valid email address."
+            );
+
+            return;
+        }
+
+        const button = $("send-email");
+
+        button.disabled = true;
+        button.textContent = "Processing...";
+
+        try {
+            const result = await request(
+                "forgot-password",
+                { email }
+            );
+
+            showModal(
+                result.message,
+                true,
+                "OK"
+            );
+
+        } catch (error) {
+            showModal(error.message);
+
+        } finally {
+            button.disabled = false;
+            button.textContent = "Send Email";
+        }
+    }
+);
+
+/* =========================================
+   RESET PASSWORD
+========================================= */
+
+$("reset-form").addEventListener(
+    "submit",
+    async event => {
+        event.preventDefault();
+
+        clearErrors();
+
+        const password =
+            $("new-password").value;
+
+        const confirmation =
+            $("confirm-password").value;
+
+        if (password.length < 8) {
+            showError(
+                "new-password",
+                "Password must contain at least 8 characters."
+            );
+
+            return;
+        }
+
+        if (password !== confirmation) {
+            showError(
+                "confirm-password",
+                "Passwords do not match."
+            );
+
+            return;
+        }
+
+        const button = $("reset-button");
+
+        button.disabled = true;
+        button.textContent = "Resetting...";
+
+        try {
+            const result = await request(
+                "reset-password",
+                {
+                    token: resetToken,
+                    password
+                }
+            );
+
+            resetToken = null;
+
+            history.replaceState(
+                null,
+                "",
+                "/pages/login.html"
+            );
+
+            $("reset-form").reset();
+
+            showForm("login");
+
+            showModal(
+                result.message,
+                true,
+                "Sign In"
+            );
+
+        } catch (error) {
+            showModal(error.message);
+
+        } finally {
+            button.disabled = false;
+            button.textContent = "Reset Password";
+        }
+    }
+);
+
+/* =========================================
+   PASSWORD VISIBILITY
+========================================= */
+
+document.querySelectorAll(".toggle-password")
+    .forEach(button => {
+        button.addEventListener("click", () => {
+            const input =
+                $(button.dataset.target);
+
+            const visible =
+                input.type === "text";
+
+            input.type =
+                visible ? "password" : "text";
+
+            button.setAttribute(
+                "aria-label",
+                visible ? "Show password" : "Hide password"
+            );
+        });
+    });
+
+/* =========================================
+   BACK TO LOGIN
+========================================= */
+
+document.querySelectorAll("[data-back-login]")
+    .forEach(button => {
+        button.addEventListener("click", () => {
+            resetToken = null;
+
+            history.replaceState(
+                null,
+                "",
+                "/pages/login.html"
+            );
+
+            showForm("login");
+        });
+    });
+
+/* =========================================
+   CONTACT ADMIN
+========================================= */
+
+$("register-info").addEventListener("click", () => {
+    showModal(
+        "Please contact the administrator to create a tenant or cashier account.",
+        true,
+        "OK"
+    );
+});
+
+/* =========================================
+   INITIALIZATION
+========================================= */
+
+const params = new URLSearchParams(
+    window.location.search
+);
+
+resetToken = params.get("reset");
+
+showForm(
+    resetToken ? "reset" : "login"
+);

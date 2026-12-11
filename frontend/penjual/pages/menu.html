@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Menu Produk | SisaRasa Analytics</title>
+  <link rel="stylesheet" href="../css/global.css">
+  <link rel="stylesheet" href="../css/menu.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" href="dashboard.html"><img src="../assets/logo.svg" alt="SisaRasa" class="brand-logo"></a>
+    <p class="nav-caption">WORKSPACE PENJUAL</p>
+    <nav class="nav">
+      <a class="nav-item" href="dashboard.html" data-page="dashboard"><span class="nav-icon">▦</span>Dashboard</a>
+      <a class="nav-item" href="menu.html" data-page="menu"><span class="nav-icon">☷</span>Menu Produk</a>
+      <a class="nav-item" href="produksi.html" data-page="produksi"><span class="nav-icon">▤</span>Produksi</a>
+      <a class="nav-item" href="penjualan.html" data-page="penjualan"><span class="nav-icon">↗</span>Penjualan</a>
+      <a class="nav-item" href="flash-sale.html" data-page="flash-sale"><span class="nav-icon">％</span>Flash Sale</a>
+    </nav>
+    <div class="side-bottom">
+      <div class="tenant-mini"><span class="tenant-avatar" id="sidebarAvatar">T</span><span><b id="sidebarTenantName">Memuat tenant...</b><small>Tenant</small></span></div>
+      <button class="nav-item logout-btn" id="logout" type="button"><span class="nav-icon">↪</span>Logout</button>
+    </div>
+  </aside>
+
+  <main class="main"><div class="content">
+    <header class="topbar seller-topbar">
+      <div class="page-heading">
+        <div class="eyebrow">PENJUAL / PRODUK</div>
+        <h1>Menu Produk<span class="dot">.</span></h1>
+        <p class="sub">Kelola katalog, harga, stok, dan ketersediaan produk tenant.</p>
+      </div>
+      <div class="top-actions">
+        <label class="search"><span>⌕</span><input id="globalSearch" type="search" placeholder="Cari produk..."></label>
+        <button class="notification" type="button" aria-label="Notifikasi">♧</button>
+        <div class="profile"><span class="profile-avatar" id="headerAvatar">T</span><span><strong id="headerTenantName">Memuat tenant...</strong><small>Tenant</small></span></div>
+      </div>
+    </header>
+
+    <section class="panel">
+      <div class="panel-heading"><div><h2 id="formTitle">Tambah Produk</h2><p class="muted">Masukkan informasi produk yang akan ditampilkan.</p></div><span class="panel-icon">＋</span></div>
+      <form id="productForm" class="stack-form">
+        <input type="hidden" name="id">
+        <div class="form-grid">
+          <div class="field"><label>Nama produk</label><input name="name" placeholder="Contoh: Ayam Kremes" required maxlength="100"></div>
+          <div class="field"><label>Kategori</label><select name="category"><option>Makanan Berat</option><option>Minuman</option><option>Paket</option><option>Camilan</option></select></div>
+          <div class="field"><label>Harga jual (Rp)</label><input name="price" type="number" min="1" placeholder="15000" required></div>
+          <div class="field"><label>Stok tersedia</label><input name="stock" type="number" min="0" value="0" required></div>
+          <div class="field"><label>URL gambar (opsional)</label><input name="image" type="url" placeholder="https://..."></div>
+          <div class="field"><label>Status ketersediaan</label><select name="available"><option value="true">Tersedia</option><option value="false">Tidak tersedia</option></select></div>
+        </div>
+        <div class="field"><label>Deskripsi produk</label><textarea name="description" rows="3" placeholder="Jelaskan produk secara singkat..."></textarea></div>
+        <div class="form-actions">
+          <button class="btn primary" type="submit">Simpan Produk</button>
+          <button class="btn secondary" type="reset" id="resetProduct">Kosongkan Form</button>
+        </div>
+        <p id="productMessage" class="form-message" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading"><div><h2>Daftar Produk</h2><p class="muted">Produk yang terdaftar pada tenant.</p></div><span id="productCount" class="count-chip">0 produk</span></div>
+      <div class="toolbar">
+        <input type="search" id="productSearch" placeholder="Cari nama produk...">
+        <select id="categoryFilter"><option value="">Semua kategori</option><option>Makanan Berat</option><option>Minuman</option><option>Paket</option><option>Camilan</option></select>
+      </div>
+      <div id="productTable"><div class="empty">Memuat produk...</div></div>
+    </section>
+  </div></main>
+</div>
+<script src="../js/config.js"></script>
+<script src="../js/common.js"></script>
+<script src="../js/menu.js"></script>
+</body>
+</html>

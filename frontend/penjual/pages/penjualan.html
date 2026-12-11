@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Penjualan | SisaRasa Analytics</title>
+  <link rel="stylesheet" href="../css/global.css">
+  <link rel="stylesheet" href="../css/penjualan.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" href="dashboard.html"><img src="../assets/logo.svg" alt="SisaRasa" class="brand-logo"></a>
+    <p class="nav-caption">WORKSPACE PENJUAL</p>
+    <nav class="nav">
+      <a class="nav-item" href="dashboard.html" data-page="dashboard"><span class="nav-icon">▦</span>Dashboard</a>
+      <a class="nav-item" href="menu.html" data-page="menu"><span class="nav-icon">☷</span>Menu Produk</a>
+      <a class="nav-item" href="produksi.html" data-page="produksi"><span class="nav-icon">▤</span>Produksi</a>
+      <a class="nav-item" href="penjualan.html" data-page="penjualan"><span class="nav-icon">↗</span>Penjualan</a>
+      <a class="nav-item" href="flash-sale.html" data-page="flash-sale"><span class="nav-icon">％</span>Flash Sale</a>
+    </nav>
+    <div class="side-bottom">
+      <div class="tenant-mini"><span class="tenant-avatar" id="sidebarAvatar">T</span><span><b id="sidebarTenantName">Memuat tenant...</b><small>Tenant</small></span></div>
+      <button class="nav-item logout-btn" id="logout" type="button"><span class="nav-icon">↪</span>Logout</button>
+    </div>
+  </aside>
+
+  <main class="main"><div class="content">
+    <header class="topbar seller-topbar">
+      <div class="page-heading">
+        <div class="eyebrow">PENJUAL / TRANSAKSI</div>
+        <h1>Penjualan<span class="dot">.</span></h1>
+        <p class="sub">Pantau transaksi produk yang tercatat melalui aplikasi kasir.</p>
+      </div>
+      <div class="top-actions">
+        <label class="search"><span>⌕</span><input id="globalSearch" type="search" placeholder="Cari transaksi..."></label>
+        <button class="notification" type="button" aria-label="Notifikasi">♧</button>
+        <div class="profile"><span class="profile-avatar" id="headerAvatar">T</span><span><strong id="headerTenantName">Memuat tenant...</strong><small>Tenant</small></span></div>
+      </div>
+    </header>
+
+    <section class="cards compact-cards" id="salesStats">
+      <article class="card"><span>Total Transaksi Produk</span><strong id="salesCount">—</strong></article>
+      <article class="card"><span>Total Unit Terjual</span><strong id="salesUnits">—</strong></article>
+      <article class="card"><span>Total Pendapatan</span><strong id="salesRevenue">—</strong></article>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading"><div><h2>Riwayat Transaksi</h2><p class="muted">Data diambil dari penyimpanan transaksi kasir.</p></div></div>
+      <div class="toolbar filter-toolbar">
+        <label>Dari tanggal<input type="date" id="from"></label>
+        <label>Sampai tanggal<input type="date" id="to"></label>
+        <button class="btn primary" id="filter" type="button">Terapkan Filter</button>
+        <button class="btn secondary" id="clearFilter" type="button">Reset</button>
+      </div>
+      <div id="salesTable"><div class="empty">Memuat transaksi...</div></div>
+      <p id="salesMessage" class="form-hint">Jika belum ada data, pastikan transaksi kasir memiliki tenantId pada setiap item.</p>
+    </section>
+  </div></main>
+</div>
+<script src="../js/config.js"></script>
+<script src="../js/common.js"></script>
+<script src="../js/penjualan.js"></script>
+</body>
+</html>

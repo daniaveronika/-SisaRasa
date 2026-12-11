@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Produksi | SisaRasa Analytics</title>
+  <link rel="stylesheet" href="../css/global.css">
+  <link rel="stylesheet" href="../css/produksi.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" href="dashboard.html"><img src="../assets/logo.svg" alt="SisaRasa" class="brand-logo"></a>
+    <p class="nav-caption">WORKSPACE PENJUAL</p>
+    <nav class="nav">
+      <a class="nav-item" href="dashboard.html" data-page="dashboard"><span class="nav-icon">▦</span>Dashboard</a>
+      <a class="nav-item" href="menu.html" data-page="menu"><span class="nav-icon">☷</span>Menu Produk</a>
+      <a class="nav-item" href="produksi.html" data-page="produksi"><span class="nav-icon">▤</span>Produksi</a>
+      <a class="nav-item" href="penjualan.html" data-page="penjualan"><span class="nav-icon">↗</span>Penjualan</a>
+      <a class="nav-item" href="flash-sale.html" data-page="flash-sale"><span class="nav-icon">％</span>Flash Sale</a>
+    </nav>
+    <div class="side-bottom">
+      <div class="tenant-mini"><span class="tenant-avatar" id="sidebarAvatar">T</span><span><b id="sidebarTenantName">Memuat tenant...</b><small>Tenant</small></span></div>
+      <button class="nav-item logout-btn" id="logout" type="button"><span class="nav-icon">↪</span>Logout</button>
+    </div>
+  </aside>
+
+  <main class="main"><div class="content">
+    <header class="topbar seller-topbar">
+      <div class="page-heading">
+        <div class="eyebrow">PENJUAL / PRODUKSI</div>
+        <h1>Produksi<span class="dot">.</span></h1>
+        <p class="sub">Catat jumlah makanan yang dibuat, terjual, dan tersisa setiap hari.</p>
+      </div>
+      <div class="top-actions">
+        <label class="search"><span>⌕</span><input id="globalSearch" type="search" placeholder="Cari data produksi..."></label>
+        <button class="notification" type="button" aria-label="Notifikasi">♧</button>
+        <div class="profile"><span class="profile-avatar" id="headerAvatar">T</span><span><strong id="headerTenantName">Memuat tenant...</strong><small>Tenant</small></span></div>
+      </div>
+    </header>
+
+    <section class="panel">
+      <div class="panel-heading"><div><h2>Catat Produksi Harian</h2><p class="muted">Masukkan data aktual untuk membangun riwayat analitik.</p></div><span class="panel-icon">▤</span></div>
+      <form id="productionForm" class="stack-form">
+        <div class="form-grid">
+          <div class="field"><label>Produk</label><select name="productId" id="productionProduct" required></select></div>
+          <div class="field"><label>Tanggal produksi</label><input name="date" type="date" required></div>
+          <div class="field"><label>Jumlah diproduksi (porsi)</label><input name="produced" type="number" min="1" required></div>
+          <div class="field"><label>Jumlah terjual (porsi)</label><input name="sold" type="number" min="0" required></div>
+          <div class="field"><label>Jumlah tersisa (porsi)</label><input name="leftover" type="number" min="0" required></div>
+          <div class="field"><label>Kondisi cuaca</label><select name="weather"><option>Cerah</option><option>Hujan</option><option>Mendung</option></select></div>
+        </div>
+        <label class="check-field"><input type="checkbox" name="holiday"> Hari libur / tanggal merah</label>
+        <div class="form-actions"><button class="btn primary" type="submit">Simpan Data Produksi</button></div>
+        <p class="form-hint">Jumlah terjual + jumlah tersisa tidak boleh melebihi jumlah produksi.</p>
+        <p id="productionMessage" class="form-message" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading"><div><h2>Riwayat Produksi</h2><p class="muted">Data produksi yang telah dicatat</p></div></div>
+      <div id="productionTable"><div class="empty">Memuat riwayat...</div></div>
+    </section>
+  </div></main>
+</div>
+<script src="../js/config.js"></script>
+<script src="../js/common.js"></script>
+<script src="../js/produksi.js"></script>
+</body>
+</html>

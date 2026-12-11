@@ -1,0 +1,149 @@
+{
+  "users": [
+    {
+      "id": 2,
+      "name": "Yes Resto",
+      "username": "tenant",
+      "password": "Tenant123!",
+      "role": "tenant",
+      "tenantId": 1
+    }
+  ],
+  "products": [
+    {
+      "id": 101,
+      "tenantId": 1,
+      "name": "Ayam Kremes",
+      "category": "Makanan Berat",
+      "description": "Ayam goreng kremes dengan nasi",
+      "price": 15000,
+      "stock": 30,
+      "image": "",
+      "available": true
+    },
+    {
+      "id": 102,
+      "tenantId": 1,
+      "name": "Karaage",
+      "category": "Makanan Berat",
+      "description": "Ayam karaage",
+      "price": 15000,
+      "stock": 30,
+      "image": "",
+      "available": true
+    },
+    {
+      "id": 103,
+      "tenantId": 1,
+      "name": "Nasi Katsu",
+      "category": "Makanan Berat",
+      "description": "Nasi dengan chicken katsu",
+      "price": 15000,
+      "stock": 30,
+      "image": "",
+      "available": true
+    },
+    {
+      "id": 104,
+      "tenantId": 1,
+      "name": "Fish and Chips",
+      "category": "Makanan Berat",
+      "description": "Ikan goreng dan kentang",
+      "price": 18000,
+      "stock": 20,
+      "image": "",
+      "available": true
+    },
+    {
+      "id": 105,
+      "tenantId": 1,
+      "name": "Nasi Goreng",
+      "category": "Makanan Berat",
+      "description": "Nasi goreng spesial",
+      "price": 15000,
+      "stock": 25,
+      "image": "",
+      "available": true
+    },
+    {
+      "id": 106,
+      "tenantId": 1,
+      "name": "Bihun Goreng",
+      "category": "Makanan Berat",
+      "description": "Bihun goreng",
+      "price": 14000,
+      "stock": 20,
+      "image": "",
+      "available": true
+    },
+    {
+      "id": 107,
+      "tenantId": 1,
+      "name": "Nasi Soto",
+      "category": "Makanan Berat",
+      "description": "Nasi dan soto ayam",
+      "price": 16000,
+      "stock": 20,
+      "image": "",
+      "available": true
+    },
+    {
+      "id": 108,
+      "tenantId": 1,
+      "name": "Nasi Pecel",
+      "category": "Makanan Berat",
+      "description": "Nasi pecel sayur",
+      "price": 13000,
+      "stock": 20,
+      "image": "",
+      "available": true
+    },
+    {
+      "id": 109,
+      "tenantId": 1,
+      "name": "Kwetiau",
+      "category": "Makanan Berat",
+      "description": "Kwetiau goreng",
+      "price": 16000,
+      "stock": 20,
+      "image": "",
+      "available": true
+    },
+    {
+      "id": 110,
+      "tenantId": 1,
+      "name": "Mie Pangsit",
+      "category": "Makanan Berat",
+      "description": "Mie pangsit",
+      "price": 14000,
+      "stock": 20,
+      "image": "",
+      "available": true
+    },
+    {
+      "id": 111,
+      "tenantId": 1,
+      "name": "Chicken Cordon Bleu",
+      "category": "Makanan Berat",
+      "description": "Ayam isi keju",
+      "price": 22000,
+      "stock": 15,
+      "image": "",
+      "available": true
+    },
+    {
+      "id": 112,
+      "tenantId": 1,
+      "name": "Nasi Kotak",
+      "category": "Paket",
+      "description": "Paket nasi kotak",
+      "price": 20000,
+      "stock": 20,
+      "image": "",
+      "available": true
+    }
+  ],
+  "productions": [],
+  "flashSales": [],
+  "vouchers": []
+}
