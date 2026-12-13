@@ -1,0 +1,51 @@
+/* Dashboard: statistic cards, sales chart, and production recommendation */
+#stats .card:nth-child(1) {
+  background: linear-gradient(135deg, #ffffff, #f0f8ed);
+}
+#stats .card:nth-child(2) {
+  background: linear-gradient(135deg, #ffffff, #f4f7ee);
+}
+#stats .card:nth-child(3) {
+  background: linear-gradient(135deg, #ffffff, #eff7f4);
+}
+#stats .card:nth-child(4) {
+  background: linear-gradient(135deg, #ffffff, #f5f6e9);
+}
+.sales-panel {
+  min-width: 0;
+}
+.chart-bars {
+  min-height: 205px;
+}
+.chart-column {
+  transition: transform 160ms ease;
+}
+.chart-column:hover {
+  transform: translateY(-3px);
+}
+.chart-bar {
+  transition: height 250ms ease, opacity 160ms ease;
+}
+.chart-column:hover .chart-bar {
+  opacity: .78;
+}
+.prediction-panel .stack-form {
+  padding-top: 2px;
+}
+#recommendation:empty {
+  display: none;
+}
+.recommendation-result {
+  box-shadow: inset 3px 0 0 #78a94c;
+}
+#recentProduction .table-wrap {
+  margin-top: 4px;
+}
+@media (max-width: 700px) {
+  .chart-bars {
+    gap: 7px;
+  }
+  .chart-value {
+    font-size: 8px;
+  }
+}

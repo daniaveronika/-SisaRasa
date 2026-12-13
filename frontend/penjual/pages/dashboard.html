@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123e28">
+  <title>Dashboard | SisaRasa Analytics</title>
+  <link rel="stylesheet" href="../css/global.css">
+  <link rel="stylesheet" href="../css/dashboard.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" href="dashboard.html" aria-label="SisaRasa Analytics">
+      <img src="../assets/logo.svg" alt="SisaRasa" class="brand-logo">
+    </a>
+
+    <p class="nav-caption">WORKSPACE PENJUAL</p>
+    <nav class="nav">
+      <a class="nav-item" href="dashboard.html" data-page="dashboard"><span class="nav-icon">▦</span>Dashboard</a>
+      <a class="nav-item" href="menu.html" data-page="menu"><span class="nav-icon">☷</span>Menu Produk</a>
+      <a class="nav-item" href="produksi.html" data-page="produksi"><span class="nav-icon">▤</span>Produksi</a>
+      <a class="nav-item" href="penjualan.html" data-page="penjualan"><span class="nav-icon">↗</span>Penjualan</a>
+      <a class="nav-item" href="flash-sale.html" data-page="flash-sale"><span class="nav-icon">％</span>Flash Sale</a>
+    </nav>
+
+    <div class="side-bottom">
+      <div class="tenant-mini">
+        <span class="tenant-avatar" id="sidebarAvatar">T</span>
+        <span><b id="sidebarTenantName">Memuat tenant...</b><small>Tenant</small></span>
+      </div>
+      <button class="nav-item logout-btn" id="logout" type="button">
+        <span class="nav-icon">↪</span>Logout
+      </button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="content">
+      <header class="topbar seller-topbar">
+        <div class="page-heading">
+          <div class="eyebrow">PENJUAL / OVERVIEW</div>
+          <h1>Dashboard<span class="dot">.</span></h1>
+          <p class="sub">Pantau performa tenant dan rencanakan produksi lebih tepat.</p>
+        </div>
+
+        <div class="top-actions">
+          <label class="search">
+            <span aria-hidden="true">⌕</span>
+            <input id="globalSearch" type="search" placeholder="Cari produk atau data...">
+          </label>
+          <button class="notification" type="button" aria-label="Notifikasi">♧</button>
+          <div class="profile">
+            <span class="profile-avatar" id="headerAvatar">T</span>
+            <span><strong id="headerTenantName">Memuat tenant...</strong><small>Tenant</small></span>
+          </div>
+        </div>
+      </header>
+
+      <section class="cards" id="stats">
+        <article class="card skeleton"><span>Total Produk</span><strong>—</strong></article>
+        <article class="card skeleton"><span>Total Pendapatan</span><strong>—</strong></article>
+        <article class="card skeleton"><span>Total Terjual</span><strong>—</strong></article>
+        <article class="card skeleton"><span>Total Sisa Makanan</span><strong>—</strong></article>
+      </section>
+
+      <section class="dashboard-grid">
+        <article class="panel sales-panel">
+          <div class="panel-heading">
+            <div><h2>Tren Penjualan</h2><p class="muted">Ringkasan penjualan berdasarkan transaksi kasir</p></div>
+            <span class="panel-icon">↗</span>
+          </div>
+          <div id="salesChart" class="chart"><div class="empty">Memuat data penjualan...</div></div>
+        </article>
+
+        <article class="panel prediction-panel">
+          <div class="panel-heading">
+            <div><h2>Rekomendasi Produksi</h2><p class="muted">Prediksi sisa dan saran produksi berikutnya</p></div>
+            <span class="panel-icon">✳</span>
+          </div>
+          <div id="recommendation" class="recommendation-placeholder">Lengkapi data produksi untuk melihat rekomendasi.</div>
+          <form id="predictForm" class="stack-form">
+            <div class="field">
+              <label for="predictProduct">Produk</label>
+              <select name="productId" id="predictProduct" required></select>
+            </div>
+            <div class="form-grid">
+              <div class="field"><label>Produksi saat ini</label><input name="produced" type="number" min="1" value="30" required></div>
+              <div class="field"><label>Jumlah terjual</label><input name="sold" type="number" min="0" value="24" required></div>
+              <div class="field"><label>Tanggal prediksi</label><input name="date" type="date" required></div>
+              <div class="field">
+                <label>Kondisi cuaca</label>
+                <select name="weather"><option>Cerah</option><option>Hujan</option><option>Mendung</option></select>
+              </div>
+            </div>
+            <label class="check-field"><input type="checkbox" name="holiday"> Hari libur</label>
+            <button class="btn primary" type="submit">✳ Hitung rekomendasi</button>
+          </form>
+          <p class="demo-note">ⓘ Prediksi menggunakan model yang terhubung dengan layanan ML.</p>
+        </article>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading">
+          <div><h2>Riwayat Produksi Terbaru</h2><p class="muted">Catatan produksi yang tersimpan</p></div>
+          <a class="text-link" href="produksi.html">Lihat semua →</a>
+        </div>
+        <div id="recentProduction"><div class="empty">Memuat riwayat produksi...</div></div>
+      </section>
+    </div>
+  </main>
+</div>
+<script src="../js/config.js"></script>
+<script src="../js/common.js"></script>
+<script src="../js/dashboard.js"></script>
+</body>
+</html>

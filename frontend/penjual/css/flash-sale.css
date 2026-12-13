@@ -1,0 +1,32 @@
+/* Flash sale: promotion form, status, and inventory */
+#flashForm .form-grid {
+  align-items: start;
+}
+#flashForm input[type="datetime-local"],
+#flashForm input[type="date"] {
+  min-width: 0;
+}
+#flashForm .check-field {
+  width: fit-content;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #f4f8f1;
+}
+#flashTable {
+  margin-top: 8px;
+}
+#flashTable td:nth-child(3) {
+  color: var(--green);
+  font-weight: 700;
+}
+#flashTable td:nth-child(4) {
+  font-variant-numeric: tabular-nums;
+}
+#flashTable .btn {
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  #flashForm .check-field {
+    width: 100%;
+  }
+}

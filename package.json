@@ -1,0 +1,11 @@
+{
+  "name": "sisarasa-analytics",
+  "version": "1.1.0",
+  "private": true,
+  "scripts": {
+    "kasir": "node backend/kasir/dashboard-server.js",
+    "penjual": "node backend/penjual/dashboard-penjual.js",
+    "ml": "cd backend/penjual/ml-service && python -m uvicorn main:app --host 127.0.0.1 --port 8001",
+    "check:js": "node scripts/check-js.js"
+  }
+}
