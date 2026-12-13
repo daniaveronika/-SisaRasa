@@ -1,4 +1,4 @@
-from contextlib import asynccontextmanager
+﻿from contextlib import asynccontextmanager
 from datetime import datetime
 import secrets
 import string
@@ -6,10 +6,10 @@ from typing import Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
-
-from auth import create_access_token, get_current_user
-from database import get_connection, hash_password, init_db, verify_password
-from schemas import (
+from kasir.router import router as kasir_router
+from .auth import create_access_token, get_current_user
+from .database import get_connection, hash_password, init_db, verify_password
+from .schemas import (
     AuthResponse,
     ClaimVoucherRequest,
     FlashSaleResponse,
@@ -20,7 +20,6 @@ from schemas import (
     VoucherResponse,
 )
 
-
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_db()
@@ -28,7 +27,7 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(
-    title="SisaRasa Analytics — Customer API",
+    title="SisaRasa Analytics â€” Customer API",
     description="API Konsumen untuk redistribusi makanan berlebih UMKM katering via flash sale & voucher digital.",
     version="1.0.0",
     lifespan=lifespan,
@@ -720,3 +719,6 @@ def get_customer_impact(current_user: dict = Depends(get_current_user)):
             {"category": k, "jumlah": v} for k, v in by_category.items()
         ],
     }
+
+app.include_router(kasir_router)
+

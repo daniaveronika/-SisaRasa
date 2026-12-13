@@ -1,4 +1,4 @@
-import hashlib
+﻿import hashlib
 import os
 import secrets
 import sqlite3
@@ -389,3 +389,4 @@ def seed_data(conn: sqlite3.Connection) -> None:
         )
 
     conn.commit()
+

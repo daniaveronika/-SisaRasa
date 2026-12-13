@@ -1,4 +1,4 @@
-import base64
+﻿import base64
 import hashlib
 import hmac
 import json
@@ -9,8 +9,7 @@ from typing import Optional
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from database import get_connection
-
+from .database import get_connection
 SECRET_KEY = os.environ.get("SISARASA_SECRET_KEY", "sisarasa-customer-secret-2026-sustainability")
 TOKEN_TTL_SECONDS = 60 * 60 * 24 * 7  # 7 days
 
@@ -74,3 +73,4 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(securit
             detail="Akun pengguna tidak ditemukan.",
         )
     return dict(user)
+
