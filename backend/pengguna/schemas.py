@@ -1,4 +1,4 @@
-﻿from typing import Optional
+﻿from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
 
@@ -95,4 +95,33 @@ class VoucherResponse(BaseModel):
     status: str
     claimed_at: str
     used_at: Optional[str] = None
+
+
+class VoucherOrderResponse(BaseModel):
+    transaction_id: int
+    transaction_code: str
+    flash_sale_id: int
+    product_id: int
+    tenant_id: int
+    product_name: str
+    tenant_name: str
+    total_amount: int
+    payment_method: str
+    payment_status: str
+    status: str
+
+
+class SimulatePaymentRequest(BaseModel):
+    outcome: Literal["paid", "failed"]
+    payment_method: Literal["online", "qris", "cash", "other"] = "online"
+
+
+class PaymentResultResponse(BaseModel):
+    transaction_id: int
+    transaction_code: str
+    payment_status: str
+    status: str
+    payment_method: Optional[str] = None
+    paid_at: Optional[str] = None
+    voucher: Optional[VoucherResponse] = None
 

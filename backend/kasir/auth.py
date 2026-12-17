@@ -1,27 +1,15 @@
 
-from fastapi import Depends, HTTPException
-from pengguna.auth import get_current_user
-from pengguna.database import get_connection
+from fastapi import Depends, HTTPException, status
+
+from backend.auth import get_current_user
 
 
-def require_kasir(user=Depends(get_current_user)):
-    conn = get_connection()
+def require_kasir(user: dict = Depends(get_current_user)) -> dict:
+    """Validate that the authenticated user has the global cashier role."""
+    if user.get("role") != "cashier":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Akses khusus kasir.",
+        )
 
-    try:
-        account = conn.execute(
-            "SELECT * FROM users WHERE id = ?",
-            (user["id"],)
-        ).fetchone()
-
-        if account is None:
-            raise HTTPException(401, "Akun tidak ditemukan.")
-
-        account = dict(account)
-
-        if account.get("role") != "cashier":
-            raise HTTPException(403, "Akses khusus kasir.")
-
-        return user
-
-    finally:
-        conn.close()
+    return user

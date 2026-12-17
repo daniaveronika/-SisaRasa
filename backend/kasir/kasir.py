@@ -1,7 +1,7 @@
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from pengguna.database import get_connection
+from backend.database import get_connection
 from .auth import require_kasir
 
 
