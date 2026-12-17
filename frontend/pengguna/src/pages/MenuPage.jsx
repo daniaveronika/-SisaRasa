@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowUpDown, ChevronDown, Search, SlidersHorizontal } from 'lucide-react';
+import PaymentSimulationModal from '../components/PaymentSimulationModal';
 import ProductCard from '../components/ProductCard';
 import ProductDetailModal from '../components/ProductDetailModal';
 import { useAuth } from '../context/AuthContext';
@@ -27,6 +28,7 @@ export default function MenuPage() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [selectedProduct, setSelectedProduct] = useState(null);
+  const [pendingOrder, setPendingOrder] = useState(null);
   const [claiming, setClaiming] = useState(false);
 
   const fetchProducts = async () => {
@@ -60,15 +62,11 @@ export default function MenuPage() {
   const executeClaim = async (flashSaleId) => {
     setClaiming(true);
     try {
-      const voucher = await voucherService.claim(flashSaleId);
-      showToast(
-        `Voucher ${voucher.voucher_code} berhasil diklaim! Cek halaman Voucher.`,
-        'success'
-      );
+      const order = await voucherService.claim(flashSaleId);
       setSelectedProduct(null);
-      await fetchProducts();
+      setPendingOrder(order);
     } catch (err) {
-      showToast(err.response?.data?.detail || 'Gagal mengklaim voucher.', 'error');
+      showToast(err.response?.data?.detail || 'Gagal membuat transaksi flash sale.', 'error');
     } finally {
       setClaiming(false);
     }
@@ -258,6 +256,12 @@ export default function MenuPage() {
         onClose={() => setSelectedProduct(null)}
         onClaimFlashSale={handleClaimFlashSale}
         claiming={claiming}
+      />
+
+      <PaymentSimulationModal
+        order={pendingOrder}
+        onClose={() => setPendingOrder(null)}
+        onSettled={fetchProducts}
       />
     </div>
   );

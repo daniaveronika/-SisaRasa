@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, ChevronDown, Leaf, Sparkles, Zap } from 'lucide-react';
 import FlashSaleCard from '../components/FlashSaleCard';
 import { HeroEcoBadge } from '../components/Logo';
+import PaymentSimulationModal from '../components/PaymentSimulationModal';
 import ProductCard from '../components/ProductCard';
 import ProductDetailModal from '../components/ProductDetailModal';
 import { useAuth } from '../context/AuthContext';
@@ -23,6 +24,7 @@ export default function HomePage() {
   const [loadingFlash, setLoadingFlash] = useState(true);
 
   const [selectedProduct, setSelectedProduct] = useState(null);
+  const [pendingOrder, setPendingOrder] = useState(null);
   const [claimingId, setClaimingId] = useState(null);
   const [claimedFlashIds, setClaimedFlashIds] = useState(new Set());
 
@@ -76,16 +78,12 @@ export default function HomePage() {
   const executeClaim = async (flashSaleId) => {
     setClaimingId(flashSaleId);
     try {
-      const voucher = await voucherService.claim(flashSaleId);
-      showToast(
-        `Voucher ${voucher.voucher_code} berhasil diklaim! Cek halaman Voucher untuk detail penukaran.`,
-        'success'
-      );
+      const order = await voucherService.claim(flashSaleId);
       setSelectedProduct(null);
-      await Promise.all([loadFlashSales(flashLimit), loadMenu(menuLimit), syncUserActiveVouchers()]);
+      setPendingOrder(order);
     } catch (err) {
       showToast(
-        err.response?.data?.detail || 'Gagal mengklaim voucher flash sale.',
+        err.response?.data?.detail || 'Gagal membuat transaksi flash sale.',
         'error'
       );
     } finally {
@@ -308,6 +306,18 @@ export default function HomePage() {
         onClose={() => setSelectedProduct(null)}
         onClaimFlashSale={handleClaimFlashSale}
         claiming={claimingId !== null}
+      />
+
+      <PaymentSimulationModal
+        order={pendingOrder}
+        onClose={() => setPendingOrder(null)}
+        onSettled={async () => {
+          await Promise.all([
+            loadFlashSales(flashLimit),
+            loadMenu(menuLimit),
+            syncUserActiveVouchers(),
+          ]);
+        }}
       />
     </div>
   );

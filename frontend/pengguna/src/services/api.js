@@ -38,10 +38,6 @@ function getFallbackFlashSales() {
   return JSON.parse(raw);
 }
 
-function saveFallbackFlashSales(list) {
-  localStorage.setItem(FALLBACK_FLASH_KEY, JSON.stringify(list));
-}
-
 function getFallbackVouchers(userId) {
   const raw = localStorage.getItem(FALLBACK_VOUCHERS_KEY);
   let all;
@@ -274,69 +270,16 @@ export const voucherService = {
   },
 
   async claim(flashSaleId) {
-    try {
-      const { data } = await api.post('/vouchers/claim', { flash_sale_id: flashSaleId });
-      return data;
-    } catch (err) {
-      if (!isNetworkUnavailable(err)) throw err;
-      const { user } = getStoredAuth();
-      if (!user) {
-        const error = new Error('Silakan masuk terlebih dahulu.');
-        error.response = { status: 401, data: { detail: 'Silakan masuk terlebih dahulu.' } };
-        throw error;
-      }
-      const flashSales = getFallbackFlashSales();
-      const idx = flashSales.findIndex((f) => f.id === flashSaleId);
-      if (idx === -1 || flashSales[idx].stock <= 0) {
-        const error = new Error('Stok habis.');
-        error.response = { status: 409, data: { detail: 'Maaf, stok flash sale untuk produk ini sudah habis.' } };
-        throw error;
-      }
-      const allVouchers = getFallbackVouchers();
-      const duplicate = allVouchers.find(
-        (v) => v.user_id === user.id && v.flash_sale_id === flashSaleId && v.status === 'Aktif'
-      );
-      if (duplicate) {
-        const error = new Error('Voucher aktif sudah ada.');
-        error.response = {
-          status: 409,
-          data: { detail: 'Anda sudah memiliki voucher aktif untuk produk flash sale ini. Silakan cek halaman Voucher.' },
-        };
-        throw error;
-      }
-      const fs = flashSales[idx];
-      flashSales[idx] = { ...fs, stock: fs.stock - 1 };
-      saveFallbackFlashSales(flashSales);
+    const { data } = await api.post('/vouchers/claim', { flash_sale_id: flashSaleId });
+    return data;
+  },
 
-      const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
-      const num = Math.floor(1000 + Math.random() * 9000);
-      const newVoucher = {
-        id: allVouchers.length + 1,
-        user_id: user.id,
-        flash_sale_id: fs.id,
-        product_id: fs.product_id,
-        tenant_id: fs.tenant_id,
-        tenant_code: fs.tenant_code,
-        tenant_name: fs.tenant_name,
-        tenant_address: fs.tenant_address,
-        tenant_open_hours: fs.tenant_open_hours,
-        product_name: fs.name,
-        product_category: fs.category,
-        product_description: fs.description,
-        image_url: fs.image_url,
-        normal_price: fs.normal_price,
-        voucher_code: `SR-${fs.tenant_code.replace(/\s+/g, '').slice(0, 4).toUpperCase()}-${num}${rand.slice(0, 2)}`,
-        price_paid: fs.discount_price,
-        best_before: fs.best_before,
-        expires_at: fs.expires_at,
-        status: 'Aktif',
-        claimed_at: new Date().toISOString().slice(0, 19),
-        used_at: null,
-      };
-      allVouchers.unshift(newVoucher);
-      saveFallbackVouchers(allVouchers);
-      return newVoucher;
-    }
+  async payTransaction(transactionId, outcome, paymentMethod = 'online') {
+    const { data } = await api.post(`/vouchers/transactions/${transactionId}/pay`, {
+      outcome,
+      payment_method: paymentMethod,
+    });
+    return data;
   },
 
   async redeem(voucherId) {

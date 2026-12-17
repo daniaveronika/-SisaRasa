@@ -9,6 +9,7 @@ import {
   Zap,
 } from 'lucide-react';
 import FlashSaleCard from '../components/FlashSaleCard';
+import PaymentSimulationModal from '../components/PaymentSimulationModal';
 import { useAuth } from '../context/AuthContext';
 import { flashSaleService, voucherService } from '../services/api';
 
@@ -35,6 +36,7 @@ export default function FlashSalePage() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [claimingId, setClaimingId] = useState(null);
+  const [pendingOrder, setPendingOrder] = useState(null);
   const [claimedFlashIds, setClaimedFlashIds] = useState(new Set());
 
   const fetchFlashSales = async () => {
@@ -85,15 +87,11 @@ export default function FlashSalePage() {
   const executeClaim = async (flashSaleId) => {
     setClaimingId(flashSaleId);
     try {
-      const voucher = await voucherService.claim(flashSaleId);
-      showToast(
-        `Berhasil! Kode voucher ${voucher.voucher_code} telah masuk ke halaman Voucher.`,
-        'success'
-      );
-      await Promise.all([fetchFlashSales(), syncUserActiveVouchers()]);
+      const order = await voucherService.claim(flashSaleId);
+      setPendingOrder(order);
     } catch (err) {
       showToast(
-        err.response?.data?.detail || 'Gagal mengklaim flash sale.',
+        err.response?.data?.detail || 'Gagal membuat transaksi flash sale.',
         'error'
       );
     } finally {
@@ -290,6 +288,13 @@ export default function FlashSalePage() {
           </div>
         </div>
       </div>
+      <PaymentSimulationModal
+        order={pendingOrder}
+        onClose={() => setPendingOrder(null)}
+        onSettled={async () => {
+          await Promise.all([fetchFlashSales(), syncUserActiveVouchers()]);
+        }}
+      />
     </div>
   );
 }
