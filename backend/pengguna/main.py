@@ -2,6 +2,7 @@
 from datetime import datetime
 from pathlib import Path
 import secrets
+import os
 from typing import Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Response, status
@@ -57,12 +58,18 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[
+        origin.strip()
+        for origin in os.getenv(
+            "ALLOWED_ORIGINS",
+            "http://localhost:5173"
+        ).split(",")
+        if origin.strip()
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
 
 def _row_to_product(row) -> ProductResponse:
     best_before = row["best_before"]

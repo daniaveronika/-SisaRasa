@@ -13,7 +13,7 @@ const FALLBACK_VOUCHERS_KEY = 'sisarasa_fallback_vouchers';
 const FALLBACK_USERS_KEY = 'sisarasa_fallback_users';
 
 const api = axios.create({
-  baseURL: '/api',
+  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
   timeout: 8000,
 });
 
