@@ -22,6 +22,7 @@ function showForm(name) {
     clearErrors();
 }
 
+
 /* =========================================
    VALIDATION
 ========================================= */
@@ -58,6 +59,7 @@ document.querySelectorAll("input").forEach(input => {
     });
 });
 
+
 /* =========================================
    POPUP
 ========================================= */
@@ -88,26 +90,43 @@ $("modal-close").addEventListener("click", () => {
     $("notification-modal").close();
 });
 
+
 /* =========================================
    API REQUEST
 ========================================= */
 
 function extractErrorMessage(result) {
-    if (!result) return "Something went wrong.";
-    if (typeof result.detail === "string" && result.detail.trim()) {
+    if (!result) {
+        return "Something went wrong.";
+    }
+
+    if (
+        typeof result.detail === "string" &&
+        result.detail.trim()
+    ) {
         return result.detail;
     }
-    if (Array.isArray(result.detail) && result.detail.length > 0) {
+
+    if (
+        Array.isArray(result.detail) &&
+        result.detail.length > 0
+    ) {
         return result.detail
             .map(item => item?.msg || "")
             .filter(Boolean)
             .join(", ") || "Input tidak valid.";
     }
-    if (typeof result.message === "string" && result.message.trim()) {
+
+    if (
+        typeof result.message === "string" &&
+        result.message.trim()
+    ) {
         return result.message;
     }
+
     return "Something went wrong.";
 }
+
 
 async function request(endpoint, body) {
     const response = await fetch(
@@ -122,6 +141,7 @@ async function request(endpoint, body) {
     );
 
     let result = null;
+
     try {
         result = await response.json();
     } catch {
@@ -129,46 +149,78 @@ async function request(endpoint, body) {
     }
 
     if (!response.ok) {
-        throw new Error(extractErrorMessage(result));
+        throw new Error(
+            extractErrorMessage(result)
+        );
     }
 
     return result;
 }
+
 
 /* =========================================
    ROLE REDIRECT
 ========================================= */
 
 function redirectByRole(result) {
-    const role = result?.user?.role;
+    const user = result?.user;
+    const token = result?.access_token;
 
+    const role = String(
+        user?.role || ""
+    ).trim().toLowerCase();
+
+    // Validasi respons login.
+    if (!token || !user) {
+        showModal("Data sesi login tidak lengkap.");
+        return;
+    }
+
+    // Pastikan objek autentikasi tersedia.
+    if (!window.kasirAuth?.setSession) {
+        showModal(
+            "Modul autentikasi tidak ditemukan. Silakan muat ulang halaman."
+        );
+        return;
+    }
+
+    // Simpan token dan informasi user.
+    const sessionSaved = window.kasirAuth.setSession(
+        token,
+        user
+    );
+
+    if (!sessionSaved) {
+        showModal("Gagal menyimpan sesi login.");
+        return;
+    }
+
+    // Login sebagai kasir.
     if (role === "cashier") {
-        if (!result.access_token) {
-            showModal("Access token tidak ditemukan.");
-            return;
-        }
-        window.kasirAuth?.setSession(result.access_token, result.user);
         window.location.replace("/dashboard");
         return;
     }
 
-    window.kasirAuth?.clearSession();
-
-    if (role === "tenant" || role === "penjual") {
-        const sellerURL =
-            window.location.protocol +
-            "//" +
-            window.location.hostname +
-            ":3102/pages/dashboard.html";
-
-        window.location.replace(sellerURL);
+    // Login sebagai penjual.
+    if (
+        role === "tenant" ||
+        role === "seller" ||
+        role === "penjual"
+    ) {
+        window.location.replace(
+            "/penjual/pages/dashboard.html"
+        );
         return;
     }
 
+    // Role tidak dikenali.
+    window.kasirAuth.clearSession();
+
     showModal(
-        "Akses khusus kasir. Akun ini tidak memiliki izin masuk ke halaman kasir."
+        "Akun ini tidak memiliki akses ke halaman kasir maupun penjual."
     );
 }
+
 
 /* =========================================
    LOGIN
@@ -241,6 +293,7 @@ $("login-form").addEventListener(
     }
 );
 
+
 /* =========================================
    FORGOT PASSWORD
 ========================================= */
@@ -249,6 +302,7 @@ $("forgot-button").addEventListener(
     "click",
     () => showForm("forgot")
 );
+
 
 $("forgot-form").addEventListener(
     "submit",
@@ -298,6 +352,7 @@ $("forgot-form").addEventListener(
         }
     }
 );
+
 
 /* =========================================
    RESET PASSWORD
@@ -376,6 +431,7 @@ $("reset-form").addEventListener(
     }
 );
 
+
 /* =========================================
    PASSWORD VISIBILITY
 ========================================= */
@@ -385,6 +441,8 @@ document.querySelectorAll(".toggle-password")
         button.addEventListener("click", () => {
             const input =
                 $(button.dataset.target);
+
+            if (!input) return;
 
             const visible =
                 input.type === "text";
@@ -398,6 +456,7 @@ document.querySelectorAll(".toggle-password")
             );
         });
     });
+
 
 /* =========================================
    BACK TO LOGIN
@@ -418,6 +477,7 @@ document.querySelectorAll("[data-back-login]")
         });
     });
 
+
 /* =========================================
    CONTACT ADMIN
 ========================================= */
@@ -429,6 +489,7 @@ $("register-info").addEventListener("click", () => {
         "OK"
     );
 });
+
 
 /* =========================================
    INITIALIZATION
@@ -444,17 +505,49 @@ showForm(
     resetToken ? "reset" : "login"
 );
 
-if (!resetToken && window.kasirAuth?.getToken()) {
+
+// Periksa sesi yang sudah tersimpan.
+// Kasir dan penjual diarahkan sesuai role masing-masing.
+if (
+    !resetToken &&
+    window.kasirAuth?.getToken()
+) {
     window.kasirAuth
-        .verifyCashierSession()
+        .verifySession()
         .then(user => {
-            if (user && user.role === "cashier") {
-                window.location.replace("/dashboard");
-            } else {
+            if (!user) {
                 window.kasirAuth.clearSession();
+                return;
             }
+
+            const role = String(
+                user.role || ""
+            ).trim().toLowerCase();
+
+            if (role === "cashier") {
+                window.location.replace("/dashboard");
+                return;
+            }
+
+            if (
+                role === "tenant" ||
+                role === "seller" ||
+                role === "penjual"
+            ) {
+                window.location.replace(
+                    "/penjual/pages/dashboard.html"
+                );
+                return;
+            }
+
+            window.kasirAuth.clearSession();
         })
-        .catch(() => {
+        .catch(error => {
+            console.error(
+                "Gagal memeriksa sesi login:",
+                error
+            );
+
             window.kasirAuth?.clearSession();
         });
 }

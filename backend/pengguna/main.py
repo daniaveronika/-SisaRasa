@@ -11,11 +11,12 @@ from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from backend.database import get_connection
 from backend.kasir.router import router as kasir_router
+from backend.penjual.router import router as penjual_router
 from backend.auth import (
     get_current_user,
     register_user,
     login_user,
-    create_access_token,
+    create_access_token,saya 
 )
 from backend.voucher_utils import (
     WIB_TIMEZONE,
@@ -1152,6 +1153,7 @@ def get_customer_impact(current_user: dict = Depends(get_current_user)):
     }
 
 app.include_router(kasir_router)
+app.include_router(penjual_router)
 
 _KASIR_FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend" / "kasir"
 _KASIR_ALLOWED_PAGES = {
@@ -1200,3 +1202,21 @@ def kasir_dashboard_page():
 def kasir_subpage(page_name: str):
     return _serve_kasir_html(page_name)
 
+
+# =============================================
+# FRONTEND PENJUAL
+# Satu domain dengan backend Kasir.
+# =============================================
+
+_SELLER_FRONTEND_DIR = (
+    Path(__file__).resolve().parents[2]
+    / "frontend"
+    / "penjual"
+)
+
+if _SELLER_FRONTEND_DIR.is_dir():
+    app.mount(
+        "/penjual",
+        StaticFiles(directory=_SELLER_FRONTEND_DIR),
+        name="seller-frontend"
+    )

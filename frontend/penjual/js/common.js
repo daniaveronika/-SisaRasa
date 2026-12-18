@@ -133,18 +133,12 @@ loadTenantProfile();
 
 const logoutButton = document.getElementById("logout");
 
-logoutButton?.addEventListener("click", async () => {
-  logoutButton.disabled = true;
+logoutButton?.addEventListener("click", () => {
+    logoutButton.disabled = true;
 
-  try {
-    await api("/api/penjual/logout", {
-      method: "POST"
-    });
-  } catch (error) {
-    console.error("Logout error:", error);
-  } finally {
-    window.location.replace("../index.html");
-  }
+    window.kasirAuth?.clearSession();
+
+    window.location.replace("/login");
 });
 
 /* =========================================

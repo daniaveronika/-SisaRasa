@@ -1,6 +1,6 @@
 
 services:
-  # Backend FastAPI + halaman Kasir
+  # Backend FastAPI: Pengguna, Kasir, dan Penjual
   - type: web
     name: sisarasa-api
     runtime: python
@@ -13,11 +13,12 @@ services:
         sync: false
       - key: ALLOWED_ORIGINS
         sync: false
+      - key: SISARASA_SECRET_KEY
+        sync: false
 
-  # Frontend Pengguna (React + Vite)
-  - type: web
+  # Frontend Pengguna
+  - type: static
     name: sisarasa-pengguna
-    runtime: static
     buildCommand: cd frontend/pengguna && npm ci && npm run build
     staticPublishPath: frontend/pengguna/dist
     routes:
