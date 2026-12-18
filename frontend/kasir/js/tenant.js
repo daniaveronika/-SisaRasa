@@ -1,8 +1,8 @@
-"use strict";
+﻿"use strict";
 
 const $ = id => document.getElementById(id);
 
-const API = "/api/kasir/tenant";
+const API = "/api/cashier/tenant";
 
 /* =========================================
    ICONS
@@ -147,7 +147,11 @@ let toastTimer;
 
 function currentTenant() {
 
-    return data?.tenants.find(
+    if (!Array.isArray(data?.tenants)) {
+        return undefined;
+    }
+
+    return data.tenants.find(
         tenant => tenant.id === activeTenant
     );
 
@@ -199,7 +203,19 @@ async function loadData() {
 
         }
 
-        data = await response.json();
+        const result = await response.json();
+
+        if (
+            !result ||
+            !Array.isArray(result.tenants) ||
+            result.tenants.some(tenant =>
+                !Array.isArray(tenant.products)
+            )
+        ) {
+            throw new Error("Format data tenant dari API tidak valid.");
+        }
+
+        data = result;
 
         if (!currentTenant()) {
 
@@ -404,7 +420,7 @@ function renderStats() {
 
                 <strong class="stat-value"
                         id="metric-${index}">
-                    —
+                    â€”
                 </strong>
 
                 <div class="stat-meta">
@@ -520,7 +536,7 @@ function renderRevenue() {
         }).join("");
 
     $("peak-time").textContent =
-        peakItem ? peakItem.label : "—";
+        peakItem ? peakItem.label : "â€”";
 
     $("peak-revenue").textContent =
         rupiah(peak);
@@ -537,32 +553,12 @@ function renderStock() {
 
     if (!tenant) return;
 
-    const percentage = tenant.initialStock > 0
-
-        ? tenant.soldAllTime /
-            tenant.initialStock * 100
-
-        : 0;
-
-    $("stock-donut").style.setProperty(
-
-        "--percent",
-
-        Math.max(
-            0,
-            Math.min(100, percentage)
-        ) + "%"
-
-    );
+    // Tampilkan jumlah stok normal yang tersedia, tanpa
+    // mengasumsikan data historis stok awal atau penjualan.
+    $("stock-donut").style.setProperty("--percent", "0%");
 
     $("stock-percent").textContent =
-        Math.round(percentage) + "%";
-
-    $("initial-stock").textContent =
-        number(tenant.initialStock);
-
-    $("sold-stock").textContent =
-        number(tenant.soldAllTime);
+        number(tenant.remainingStock);
 
     $("remaining-stock").textContent =
         number(tenant.remainingStock);
@@ -668,7 +664,7 @@ function renderHistory() {
                         data-product="${product.id}"
                     >
 
-                        Lihat Detail ›
+                        Lihat Detail â€º
 
                     </button>
 
@@ -699,7 +695,7 @@ function renderHistory() {
 
     $("table-info").textContent = filtered.length
 
-        ? `Menampilkan ${start + 1}–${start + rows.length}
+        ? `Menampilkan ${start + 1}â€“${start + rows.length}
            dari ${filtered.length} menu`
 
         : "0 menu ditemukan";
@@ -776,17 +772,10 @@ function showDetail(id) {
 
         </div>
 
-        <div class="modal-row">
-
-            <span>Persediaan Awal</span>
-
-            <strong>${number(product.initialStock)} porsi</strong>
-
-        </div>
 
         <div class="modal-row">
 
-            <span>Stok Tersisa</span>
+            <span>Stok Tersedia Saat Ini</span>
 
             <strong>${number(product.stock)} porsi</strong>
 
@@ -932,3 +921,7 @@ function renderAll() {
 }
 
 loadData();
+
+
+
+

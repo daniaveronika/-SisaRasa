@@ -20,6 +20,8 @@ from psycopg.rows import dict_row
 import pytest
 
 import backend.auth as auth_mod
+import backend.kasir.dashboard as kasir_dash_mod
+import backend.kasir.kasir as kasir_mod
 import backend.kasir.router as kasir_router_mod
 import backend.voucher_utils as voucher_utils_mod
 from backend.pengguna import main as main_mod
@@ -28,13 +30,13 @@ ROOT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__fil
 load_dotenv(os.path.join(ROOT_DIR, ".env"))
 
 
-def _asgi_request(
+def _asgi_raw_request(
     method: str,
     path: str,
     body: dict[str, Any] | None = None,
     token: str | None = None,
-) -> tuple[int, Any]:
-    """Execute an HTTP request against the FastAPI ASGI app without httpx."""
+) -> tuple[int, dict[str, str], bytes]:
+    """Execute an HTTP request against the FastAPI ASGI app and return status, headers, raw body."""
     raw_path, _, query_str = path.partition("?")
     payload_bytes = json.dumps(body).encode("utf-8") if body is not None else b""
 
@@ -60,7 +62,9 @@ def _asgi_request(
     }
 
     sent_body = False
+    done_event = asyncio.Event()
     response_status = 500
+    response_headers: dict[str, str] = {}
     response_chunks: list[bytes] = []
 
     async def receive():
@@ -68,17 +72,39 @@ def _asgi_request(
         if not sent_body:
             sent_body = True
             return {"type": "http.request", "body": payload_bytes, "more_body": False}
+        await done_event.wait()
         return {"type": "http.disconnect"}
 
     async def send(message):
         nonlocal response_status
         if message["type"] == "http.response.start":
             response_status = message["status"]
+            for k, v in message.get("headers", []):
+                response_headers[k.decode("latin1").lower()] = v.decode("latin1")
         elif message["type"] == "http.response.body":
             response_chunks.append(message.get("body", b""))
+            if not message.get("more_body", False):
+                done_event.set()
 
-    asyncio.run(main_mod.app(scope, receive, send))
-    raw_resp = b"".join(response_chunks).decode("utf-8")
+    async def _call():
+        try:
+            await main_mod.app(scope, receive, send)
+        finally:
+            done_event.set()
+
+    asyncio.run(_call())
+    return response_status, response_headers, b"".join(response_chunks)
+
+
+def _asgi_request(
+    method: str,
+    path: str,
+    body: dict[str, Any] | None = None,
+    token: str | None = None,
+) -> tuple[int, Any]:
+    """Execute an HTTP request against the FastAPI ASGI app without httpx."""
+    response_status, _, raw_bytes = _asgi_raw_request(method, path, body=body, token=token)
+    raw_resp = raw_bytes.decode("utf-8")
     parsed = json.loads(raw_resp) if raw_resp else None
     return response_status, parsed
 
@@ -116,10 +142,14 @@ def db_module_conn():
         orig_main_conn = main_mod.get_connection
         orig_auth_conn = auth_mod.get_connection
         orig_kasir_conn = kasir_router_mod.get_connection
+        orig_kasir_mod_conn = kasir_mod.get_connection
+        orig_kasir_dash_conn = kasir_dash_mod.get_connection
         orig_utils_conn = voucher_utils_mod.get_connection
         main_mod.get_connection = _shared_get_connection
         auth_mod.get_connection = _shared_get_connection
         kasir_router_mod.get_connection = _shared_get_connection
+        kasir_mod.get_connection = _shared_get_connection
+        kasir_dash_mod.get_connection = _shared_get_connection
         voucher_utils_mod.get_connection = _shared_get_connection
 
         try:
@@ -128,6 +158,8 @@ def db_module_conn():
             main_mod.get_connection = orig_main_conn
             auth_mod.get_connection = orig_auth_conn
             kasir_router_mod.get_connection = orig_kasir_conn
+            kasir_mod.get_connection = orig_kasir_mod_conn
+            kasir_dash_mod.get_connection = orig_kasir_dash_conn
             voucher_utils_mod.get_connection = orig_utils_conn
             conn.rollback()
 
@@ -871,6 +903,269 @@ def test_cashier_redeem_rejects_expired_cancelled_missing_and_unauthorized_roles
         token=db_ctx["cashier_token"],
     )
     assert code_can == 409, can_res
+
+
+def test_auth_login_roles_token_enforcement_and_kasir_pages(db_ctx):
+    conn = db_ctx["conn"]
+    pw_hash = auth_mod.hash_password("SandiUji123!")
+
+    conn.execute(
+        """
+        INSERT INTO users (role_id, name, email, username, password_hash, phone)
+        VALUES
+            (1, 'Pelanggan Uji', 'pelanggan.uji@example.test', 'pelanggan.uji', %s, '08111111'),
+            (2, 'Kasir Uji Login', 'kasir.uji@example.test', 'kasir.uji', %s, '08222222')
+        """,
+        (pw_hash, pw_hash),
+    )
+
+    # 1. Customer login with email still works and includes role='user'
+    code_user, user_login = _asgi_request(
+        "POST",
+        "/api/auth/login",
+        {"email": "pelanggan.uji@example.test", "password": "SandiUji123!"},
+    )
+    assert code_user == 200, user_login
+    assert user_login["user"]["role"] == "user"
+    user_token = user_login["access_token"]
+
+    # 2. Cashier login with username and with identifier/email returns role='cashier'
+    for payload in (
+        {"username": "kasir.uji", "password": "SandiUji123!"},
+        {"identifier": "kasir.uji", "password": "SandiUji123!"},
+        {"identifier": "kasir.uji@example.test", "password": "SandiUji123!"},
+    ):
+        code_k, k_login = _asgi_request("POST", "/api/auth/login", payload)
+        assert code_k == 200, k_login
+        assert k_login["user"]["role"] == "cashier"
+        assert k_login["token_type"] == "bearer"
+        assert k_login["access_token"]
+
+    cashier_token = k_login["access_token"]
+
+    # 3. /api/auth/me validates Bearer token and returns role
+    code_me_k, me_k = _asgi_request("GET", "/api/auth/me", token=cashier_token)
+    assert code_me_k == 200 and me_k["role"] == "cashier"
+
+    # 4. Missing or invalid token rejected (401) on /api/auth/me and cashier endpoints
+    for ep in ("/api/auth/me", "/api/cashier/tenants", "/api/cashier/dashboard", "/api/cashier/transactions"):
+        code_no_tok, _ = _asgi_request("GET", ep)
+        assert code_no_tok == 401
+        code_bad_tok, _ = _asgi_request("GET", ep, token="invalid.token.value")
+        assert code_bad_tok == 401
+
+    # 5. User role rejected (403) on cashier endpoints
+    for ep in ("/api/cashier/tenants", f"/api/cashier/tenants/{db_ctx['tenant_id']}/products", "/api/cashier/dashboard", "/api/cashier/transactions"):
+        code_403, _ = _asgi_request("GET", ep, token=user_token)
+        assert code_403 == 403
+
+    # 6. Cashier role allowed on cashier endpoints (dashboard returns 200; transactions returns 501 stub)
+    code_t, tenants = _asgi_request("GET", "/api/cashier/tenants", token=cashier_token)
+    assert code_t == 200 and any(t["id"] == db_ctx["tenant_id"] for t in tenants)
+
+    code_p, prods = _asgi_request("GET", f"/api/cashier/tenants/{db_ctx['tenant_id']}/products", token=cashier_token)
+    assert code_p == 200 and any(p["id"] == db_ctx["product_id"] for p in prods)
+
+    code_d, dash_data = _asgi_request("GET", "/api/cashier/dashboard", token=cashier_token)
+    assert code_d == 200
+    assert dash_data["demo"] is False
+    assert set(dash_data["summary"].keys()) >= {
+        "transactions",
+        "todayTransactions",
+        "revenue",
+        "todayRevenue",
+        "normalRevenue",
+        "activeVouchers",
+    }
+    code_tx, _ = _asgi_request("GET", "/api/cashier/transactions", token=cashier_token)
+    assert code_tx == 501
+
+    # 7. FastAPI serves kasir HTML pages with no-store cache headers and JS/CSS assets
+    for page_path in ("/login", "/dashboard", "/pages/tenant.html", "/pages/transaksi.html", "/pages/voucher.html"):
+        status_code, hdrs, body = _asgi_raw_request("GET", page_path)
+        assert status_code == 200, page_path
+        assert "no-store" in hdrs.get("cache-control", "")
+        assert b"/js/auth.js" in body
+
+    for asset_path in ("/js/auth.js", "/js/dashboard.js", "/js/login.js", "/js/logout.js", "/css/login.css"):
+        status_code, _, _ = _asgi_raw_request("GET", asset_path)
+        assert status_code == 200, asset_path
+
+
+def test_cashier_dashboard_metrics_exclude_voucher_purchases_and_handle_empty(db_ctx):
+    conn = db_ctx["conn"]
+
+    # Unauthorized & non-cashier checks
+    code_401, _ = _asgi_request("GET", "/api/cashier/dashboard")
+    assert code_401 == 401
+    for tok in (db_ctx["u1_token"], db_ctx["seller_token"]):
+        code_403, _ = _asgi_request("GET", "/api/cashier/dashboard", token=tok)
+        assert code_403 == 403
+
+    # Baseline before inserting test POS sales
+    code_base, base_dash = _asgi_request(
+        "GET", "/api/cashier/dashboard", token=db_ctx["cashier_token"]
+    )
+    assert code_base == 200
+    base_summary = base_dash["summary"]
+
+    # Insert customer voucher_purchase (must NOT count toward cashier POS revenue/transactions)
+    vp_tx_id = conn.execute(
+        """
+        INSERT INTO transactions (
+            transaction_code, user_id, cashier_id, transaction_type,
+            total_amount, payment_method, payment_status, status, paid_at
+        )
+        VALUES ('TX-DASH-VP-1', %s, NULL, 'voucher_purchase', 15000, 'online', 'paid', 'completed', NOW())
+        RETURNING id
+        """,
+        (db_ctx["u1_id"],),
+    ).fetchone()["id"]
+    conn.execute(
+        """
+        INSERT INTO transaction_items (
+            transaction_id, product_id, tenant_id, flash_sale_id,
+            product_name, quantity, unit_price, subtotal
+        )
+        VALUES (%s, %s, %s, %s, 'Menu Uji', 1, 15000, 15000)
+        """,
+        (int(vp_tx_id), db_ctx["product_id"], db_ctx["tenant_id"], db_ctx["fs_id"]),
+    )
+
+    # Insert pending & failed pos_sale (must NOT count toward cashier stats)
+    for idx, (pay_st, st) in enumerate((("pending", "pending"), ("failed", "cancelled")), start=1):
+        bad_tx_id = conn.execute(
+            """
+            INSERT INTO transactions (
+                transaction_code, user_id, cashier_id, transaction_type,
+                total_amount, payment_method, payment_status, status
+            )
+            VALUES (%s, NULL, %s, 'pos_sale', 30000, 'cash', %s, %s)
+            RETURNING id
+            """,
+            (f"TX-DASH-BAD-{idx}", db_ctx["cashier_id"], pay_st, st),
+        ).fetchone()["id"]
+        conn.execute(
+            """
+            INSERT INTO transaction_items (
+                transaction_id, product_id, tenant_id, flash_sale_id,
+                product_name, quantity, unit_price, subtotal
+            )
+            VALUES (%s, %s, %s, NULL, 'Menu Uji', 1, 30000, 30000)
+            """,
+            (int(bad_tx_id), db_ctx["product_id"], db_ctx["tenant_id"]),
+        )
+
+    # Dashboard stats should remain identical to baseline
+    code_mid, mid_dash = _asgi_request(
+        "GET", "/api/cashier/dashboard", token=db_ctx["cashier_token"]
+    )
+    assert code_mid == 200
+    assert mid_dash["summary"] == base_summary
+
+    # Insert 2 successful pos_sale transactions: 1 today (qty 2 = 60000) and 1 two days ago (qty 1 = 30000)
+    pos_today_id = conn.execute(
+        """
+        INSERT INTO transactions (
+            transaction_code, user_id, cashier_id, transaction_type,
+            total_amount, payment_method, payment_status, status, created_at, paid_at
+        )
+        VALUES ('TX-DASH-POS-TODAY', NULL, %s, 'pos_sale', 60000, 'cash', 'paid', 'completed', NOW(), NOW())
+        RETURNING id
+        """,
+        (db_ctx["cashier_id"],),
+    ).fetchone()["id"]
+    conn.execute(
+        """
+        INSERT INTO transaction_items (
+            transaction_id, product_id, tenant_id, flash_sale_id,
+            product_name, quantity, unit_price, subtotal
+        )
+        VALUES (%s, %s, %s, NULL, 'Menu Uji', 2, 30000, 60000)
+        """,
+        (int(pos_today_id), db_ctx["product_id"], db_ctx["tenant_id"]),
+    )
+
+    pos_old_id = conn.execute(
+        """
+        INSERT INTO transactions (
+            transaction_code, user_id, cashier_id, transaction_type,
+            total_amount, payment_method, payment_status, status, created_at, paid_at
+        )
+        VALUES (
+            'TX-DASH-POS-OLD', NULL, %s, 'pos_sale', 30000, 'qris', 'paid', 'completed',
+            NOW() - INTERVAL '2 days', NOW() - INTERVAL '2 days'
+        )
+        RETURNING id
+        """,
+        (db_ctx["cashier_id"],),
+    ).fetchone()["id"]
+    conn.execute(
+        """
+        INSERT INTO transaction_items (
+            transaction_id, product_id, tenant_id, flash_sale_id,
+            product_name, quantity, unit_price, subtotal
+        )
+        VALUES (%s, %s, %s, NULL, 'Menu Uji', 1, 30000, 30000)
+        """,
+        (int(pos_old_id), db_ctx["product_id"], db_ctx["tenant_id"]),
+    )
+
+    p_stock_before = conn.execute(
+        "SELECT stock FROM products WHERE id = %s", (db_ctx["product_id"],)
+    ).fetchone()["stock"]
+    fs_stock_before = conn.execute(
+        "SELECT remaining_stock FROM flash_sales WHERE id = %s", (db_ctx["fs_id"],)
+    ).fetchone()["remaining_stock"]
+
+    code_after, after_dash = _asgi_request(
+        "GET", "/api/cashier/dashboard", token=db_ctx["cashier_token"]
+    )
+    assert code_after == 200
+    assert after_dash["summary"]["transactions"] == base_summary["transactions"] + 2
+    assert after_dash["summary"]["todayTransactions"] == base_summary["todayTransactions"] + 1
+    assert after_dash["summary"]["revenue"] == base_summary["revenue"] + 90000
+    assert after_dash["summary"]["todayRevenue"] == base_summary["todayRevenue"] + 60000
+    assert after_dash["summary"]["normalRevenue"] == base_summary["normalRevenue"] + 90000
+
+    tenant_entry = next(t for t in after_dash["tenants"] if t["id"] == db_ctx["tenant_id"])
+    assert tenant_entry["transactions"] == 2
+    assert tenant_entry["todayTransactions"] == 1
+    assert tenant_entry["revenue"] == 90000
+    assert tenant_entry["todayRevenue"] == 60000
+    assert tenant_entry["normalRevenue"] == 90000
+    assert tenant_entry["stock"] == 5
+
+    menu_entry = next(m for m in after_dash["menus"] if m["id"] == db_ctx["product_id"])
+    assert menu_entry["sold"] == 3
+    assert menu_entry["tenant"] == "Tenant Uji"
+
+    # Dashboard must never modify product or flash sale stocks
+    assert conn.execute("SELECT stock FROM products WHERE id = %s", (db_ctx["product_id"],)).fetchone()["stock"] == p_stock_before
+    assert conn.execute("SELECT remaining_stock FROM flash_sales WHERE id = %s", (db_ctx["fs_id"],)).fetchone()["remaining_stock"] == fs_stock_before
+
+    # Truly empty DB check inside SAVEPOINT
+    conn.execute("DELETE FROM user_vouchers")
+    conn.execute("DELETE FROM transaction_items")
+    conn.execute("DELETE FROM transactions")
+    conn.execute("DELETE FROM flash_sales")
+    conn.execute("DELETE FROM products")
+    conn.execute("DELETE FROM tenants")
+
+    code_empty, empty_dash = _asgi_request(
+        "GET", "/api/cashier/dashboard", token=db_ctx["cashier_token"]
+    )
+    assert code_empty == 200
+    assert empty_dash["tenants"] == []
+    assert empty_dash["menus"] == []
+    assert empty_dash["summary"] == {
+        "transactions": 0,
+        "todayTransactions": 0,
+        "revenue": 0,
+        "todayRevenue": 0,
+        "normalRevenue": 0,
+        "activeVouchers": 0,
+    }
 
 
 if __name__ == "__main__":

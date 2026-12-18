@@ -1,8 +1,8 @@
-"use strict";
+﻿"use strict";
 
 const $ = (id) => document.getElementById(id);
 
-const API = "/api/kasir/transaksi";
+const API = "/api/cashier/transactions";
 
 /* =========================================
    ICONS
@@ -296,7 +296,7 @@ function renderProducts(animate = true) {
     );
 
     $("menu-count").textContent =
-        `${tenant?.name || "Tenant"} • ${products.length} menu`;
+        `${tenant?.name || "Tenant"} â€¢ ${products.length} menu`;
 
     $("food-grid").innerHTML = products.map((product, index) => {
 
@@ -311,7 +311,7 @@ function renderProducts(animate = true) {
 
                 <div class="food-image">
 
-                    <span>🍽️</span>
+                    <span>ðŸ½ï¸</span>
 
                     <img
                         src="${escapeHTML(product.image)}"
@@ -353,7 +353,7 @@ function renderProducts(animate = true) {
                         aria-label="Kurangi ${escapeHTML(product.name)}"
                         ${quantity === 0 || busy ? "disabled" : ""}
                     >
-                        −
+                        âˆ’
                     </button>
 
                     <span class="quantity-value">
@@ -534,7 +534,7 @@ function renderCart() {
                                     aria-label="Kurangi pesanan"
                                     ${busy ? "disabled" : ""}
                                 >
-                                    −
+                                    âˆ’
                                 </button>
 
                                 <span>${item.quantity}</span>
@@ -623,7 +623,7 @@ function renderPayment() {
 
     $("discount").textContent =
         payment.discount > 0
-        ? "− " + rupiah(payment.discount)
+        ? "âˆ’ " + rupiah(payment.discount)
         : rupiah(0);
 
     $("total").textContent = rupiah(payment.total);
@@ -799,11 +799,9 @@ $("checkout").addEventListener("click", async () => {
         const result = await response.json();
 
         if (!response.ok) {
-
             throw new Error(
-                result.message || "Checkout gagal."
+                result.message || result.detail || "Checkout gagal."
             );
-
         }
 
         // Reset keranjang setelah backend berhasil.
@@ -833,7 +831,7 @@ $("checkout").addEventListener("click", async () => {
         $("checkout").innerHTML = `
             ${svg("receipt")}
             Checkout
-            <span>→</span>
+            <span>â†’</span>
         `;
 
         renderAll();
@@ -855,7 +853,7 @@ function showSuccess(order) {
 
         <div class="success-content">
 
-            <div class="success-icon">✓</div>
+            <div class="success-icon">âœ“</div>
 
             <h3>Pesanan berhasil disimpan!</h3>
 
@@ -869,7 +867,7 @@ function showSuccess(order) {
                 ${
                     order.payment === "cash"
                     ? "Pembayaran Tunai"
-                    : "Pembayaran QRIS — Simulasi"
+                    : "Pembayaran QRIS â€” Simulasi"
                 }
             </p>
 
@@ -977,7 +975,7 @@ function showHistory(filter = "all") {
                         <p>
                             ${order.items.map(item =>
                                 `${escapeHTML(item.name)}
-                                 × ${item.quantity}`
+                                 Ã— ${item.quantity}`
                             ).join(", ")}
                         </p>
 
@@ -985,11 +983,11 @@ function showHistory(filter = "all") {
                             ${
                                 order.payment === "cash"
                                 ? "Tunai"
-                                : "QRIS — Simulasi"
+                                : "QRIS â€” Simulasi"
                             }
 
                             ${order.voucher
-                                ? " • " + escapeHTML(order.voucher)
+                                ? " â€¢ " + escapeHTML(order.voucher)
                                 : ""
                             }
                         </p>

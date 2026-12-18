@@ -460,18 +460,21 @@ function renderMenus() {
 
         });
 
-    $("credits").innerHTML = menus
-        .map((menu) => `
-            <a
-                href="${escapeHTML(menu.source)}"
-                target="_blank"
-                rel="noopener noreferrer"
-            >
-                ${escapeHTML(menu.name)}
-                — ${escapeHTML(menu.credit)}
-            </a>
-        `)
-        .join("");
+    const creditedMenus = menus.filter((menu) => menu.source && menu.credit);
+    $("credits").innerHTML = creditedMenus.length
+        ? creditedMenus
+            .map((menu) => `
+                <a
+                    href="${escapeHTML(menu.source)}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    ${escapeHTML(menu.name)}
+                    — ${escapeHTML(menu.credit)}
+                </a>
+            `)
+            .join("")
+        : `<p class="empty">Foto menu berasal dari aset SisaRasa.</p>`;
 }
 
 /* =========================================
@@ -507,9 +510,13 @@ async function load() {
     try {
 
         const response = await fetch(
-            "/api/kasir/dashboard",
+            "/api/cashier/dashboard",
             { cache: "no-store" }
         );
+
+        if (response.status === 401 || response.status === 403) {
+            return;
+        }
 
         if (!response.ok) {
             throw new Error("HTTP " + response.status);
@@ -520,6 +527,22 @@ async function load() {
         if (id !== requestId) return;
 
         data = result;
+
+        if (data.date) {
+            const parsedDate = new Date(data.date + "T00:00:00+07:00");
+            if (!Number.isNaN(parsedDate.getTime())) {
+                $("date").textContent = new Intl.DateTimeFormat(
+                    "id-ID",
+                    {
+                        weekday: "short",
+                        day: "numeric",
+                        month: "long",
+                        year: "numeric",
+                        timeZone: "Asia/Jakarta"
+                    }
+                ).format(parsedDate);
+            }
+        }
 
         renderStats();
         renderTenants();
@@ -943,14 +966,41 @@ load();
 
         title.textContent = "Rincian Transaksi";
 
+        const totalTx = Number(data.summary.transactions || 0);
+        const todayTx = Number(
+            data.summary.todayTransactions ?? data.summary.transactions ?? 0
+        );
+
         content.innerHTML = `
 
             ${hero(
-                "Total Transaksi Hari Ini",
-                formatNumber(
-                    data.summary.transactions
-                ) + " Transaksi"
+                "Total Transaksi Tercatat",
+                formatNumber(totalTx) + " Transaksi"
             )}
+
+            <div class="metric-breakdown">
+
+                <div class="metric-mini">
+
+                    <span>Transaksi Hari Ini</span>
+
+                    <strong>
+                        ${formatNumber(todayTx)}
+                    </strong>
+
+                </div>
+
+                <div class="metric-mini">
+
+                    <span>Total Tenant Aktif</span>
+
+                    <strong>
+                        ${formatNumber(data.tenants.length)}
+                    </strong>
+
+                </div>
+
+            </div>
 
             <h3>Transaksi Berdasarkan Tenant</h3>
 
@@ -960,7 +1010,7 @@ load();
 
             ${navigation(
                 "Lihat Riwayat Transaksi",
-                "/transaksi?view=history&filter=today"
+                "/pages/transaksi.html?view=history&filter=today"
             )}
 
         `;
@@ -978,15 +1028,16 @@ load();
         const revenue =
             Number(data.summary.revenue || 0);
 
+        const todayRevenue =
+            Number(data.summary.todayRevenue ?? revenue);
+
         const normal =
             Number(data.summary.normalRevenue || 0);
-
-        const otherRevenue = revenue - normal;
 
         content.innerHTML = `
 
             ${hero(
-                "Total Pendapatan Hari Ini",
+                "Total Pendapatan Tercatat",
                 currency(revenue)
             )}
 
@@ -994,20 +1045,20 @@ load();
 
                 <div class="metric-mini">
 
-                    <span>Penjualan Normal</span>
+                    <span>Pendapatan Hari Ini</span>
 
                     <strong>
-                        ${currency(normal)}
+                        ${currency(todayRevenue)}
                     </strong>
 
                 </div>
 
                 <div class="metric-mini">
 
-                    <span>Selisih Pendapatan</span>
+                    <span>Penjualan Normal</span>
 
                     <strong>
-                        ${currency(otherRevenue)}
+                        ${currency(normal)}
                     </strong>
 
                 </div>
@@ -1022,7 +1073,7 @@ load();
 
             ${navigation(
                 "Lihat Statistik Tenant",
-                "/tenant"
+                "/pages/tenant.html"
             )}
 
         `;
@@ -1054,7 +1105,7 @@ load();
 
             ${navigation(
                 "Lihat Transaksi Tanpa Voucher",
-                "/transaksi?view=history&filter=normal"
+                "/pages/transaksi.html?view=history&filter=normal"
             )}
 
         `;
@@ -1086,7 +1137,7 @@ load();
 
             ${navigation(
                 "Lihat Semua Voucher",
-                "/voucher"
+                "/pages/voucher.html"
             )}
 
         `;
@@ -1209,7 +1260,7 @@ load();
 
                     ${navigation(
                         "Buka Halaman Voucher",
-                        "/voucher"
+                        "/pages/voucher.html"
                     )}
 
                 </div>
@@ -1243,7 +1294,7 @@ load();
 
                 ${navigation(
                     "Buka Halaman Voucher",
-                    "/voucher"
+                    "/pages/voucher.html"
                 )}
 
             `;

@@ -1,5 +1,5 @@
 ﻿from typing import Literal, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class RegisterRequest(BaseModel):
@@ -10,8 +10,20 @@ class RegisterRequest(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    email: str
+    email: Optional[str] = None
+    username: Optional[str] = None
+    identifier: Optional[str] = None
     password: str
+
+    @model_validator(mode="after")
+    def _ensure_identifier(self) -> "LoginRequest":
+        if not self.login_identifier:
+            raise ValueError("Email atau username wajib diisi.")
+        return self
+
+    @property
+    def login_identifier(self) -> str:
+        return (self.identifier or self.email or self.username or "").strip()
 
 
 class ClaimVoucherRequest(BaseModel):
@@ -22,7 +34,9 @@ class UserResponse(BaseModel):
     id: int
     name: str
     email: str
+    username: Optional[str] = None
     phone: str
+    role: str = "user"
     created_at: str
 
 

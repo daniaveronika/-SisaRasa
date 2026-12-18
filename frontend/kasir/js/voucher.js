@@ -1,8 +1,8 @@
-"use strict";
+﻿"use strict";
 
 const $ = id => document.getElementById(id);
 
-const API = "/api/kasir/voucher";
+const API = "/api/cashier/vouchers";
 
 /* =========================================
    ICONS
@@ -296,7 +296,7 @@ function renderStats() {
 
                 <strong class="stat-value"
                         id="metric-${index}">
-                    —
+                    â€”
                 </strong>
 
                 <p class="stat-note">
@@ -453,7 +453,7 @@ function renderVouchers() {
                     <button class="detail-btn"
                             data-detail="${escapeHTML(voucher.code)}">
 
-                        Lihat Detail →
+                        Lihat Detail â†’
 
                     </button>
 

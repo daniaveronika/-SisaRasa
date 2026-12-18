@@ -331,7 +331,7 @@
        CONFIRM LOGOUT
     ========================================= */
 
-    confirmButton.addEventListener("click", async () => {
+    confirmButton.addEventListener("click", () => {
 
         if (loading) return;
 
@@ -345,84 +345,13 @@
 
         errorMessage.hidden = true;
 
-        try {
+        window.kasirAuth?.clearSession();
 
-            const response = await fetch(
-                "/api/auth/logout",
-                {
-
-                    method: "POST",
-
-                    credentials: "same-origin",
-
-                    cache: "no-store"
-
-                }
-            );
-
-            if (!response.ok) {
-
-                throw new Error(
-                    "Logout failed. Please try again."
-                );
-
-            }
-
-            // Kembali ke halaman login.
-
-            window.location.replace("/login");
-
-        } catch (error) {
-
-            errorMessage.textContent =
-                error.message;
-
-            errorMessage.hidden = false;
-
-            loading = false;
-
-            confirmButton.disabled = false;
-
-            cancelButton.disabled = false;
-
-            confirmButton.textContent = "Logout";
-
+        if (modal.open) {
+            modal.close();
         }
 
-    });
-
-    /* =========================================
-       CHECK SESSION AFTER BROWSER BACK
-    ========================================= */
-
-    window.addEventListener("pageshow", async event => {
-
-        if (!event.persisted) return;
-
-        try {
-
-            const response = await fetch(
-                "/api/auth/me",
-                {
-                    credentials: "same-origin",
-                    cache: "no-store"
-                }
-            );
-
-            if (
-                response.status === 401 ||
-                response.status === 403
-            ) {
-
-                window.location.replace("/login");
-
-            }
-
-        } catch {
-
-            window.location.reload();
-
-        }
+        window.location.replace("/login");
 
     });
 

@@ -1,10 +1,13 @@
 ﻿from contextlib import asynccontextmanager
 from datetime import datetime
+from pathlib import Path
 import secrets
 from typing import Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Response, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from backend.database import get_connection
 from backend.kasir.router import router as kasir_router
 from backend.auth import (
@@ -148,6 +151,23 @@ def health_check():
 
 
 
+def _build_user_response(user_data: dict, default_role: str = "user") -> UserResponse:
+    created_at = user_data["created_at"]
+    return UserResponse(
+        id=user_data["id"],
+        name=user_data["name"],
+        email=user_data.get("email") or "",
+        username=user_data.get("username"),
+        phone=user_data.get("phone") or "",
+        role=user_data.get("role") or default_role,
+        created_at=(
+            created_at.isoformat()
+            if hasattr(created_at, "isoformat")
+            else str(created_at)
+        ),
+    )
+
+
 @app.post("/api/auth/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
 def register(payload: RegisterRequest):
     user_data = register_user(
@@ -157,20 +177,7 @@ def register(payload: RegisterRequest):
         phone=payload.phone
     )
 
-    created_at = user_data["created_at"]
-
-    user = UserResponse(
-        id=user_data["id"],
-        name=user_data["name"],
-        email=user_data["email"],
-        phone=user_data["phone"] or "",
-        created_at=(
-            created_at.isoformat()
-            if hasattr(created_at, "isoformat")
-            else str(created_at)
-        )
-    )
-
+    user = _build_user_response(user_data, default_role="user")
     token = create_access_token(user.id, user.email)
 
     return AuthResponse(
@@ -181,24 +188,11 @@ def register(payload: RegisterRequest):
 @app.post("/api/auth/login", response_model=AuthResponse)
 def login(payload: LoginRequest):
     result = login_user(
-        identifier=payload.email,
+        identifier=payload.login_identifier,
         password=payload.password
     )
 
-    user_data = result["user"]
-    created_at = user_data["created_at"]
-
-    user = UserResponse(
-        id=user_data["id"],
-        name=user_data["name"],
-        email=user_data["email"] or "",
-        phone=user_data["phone"] or "",
-        created_at=(
-            created_at.isoformat()
-            if hasattr(created_at, "isoformat")
-            else str(created_at)
-        )
-    )
+    user = _build_user_response(result["user"])
 
     return AuthResponse(
         access_token=result["access_token"],
@@ -207,19 +201,7 @@ def login(payload: LoginRequest):
 
 @app.get("/api/auth/me", response_model=UserResponse)
 def get_me(current_user: dict = Depends(get_current_user)):
-    created_at = current_user["created_at"]
-
-    return UserResponse(
-        id=current_user["id"],
-        name=current_user["name"],
-        email=current_user["email"] or "",
-        phone=current_user["phone"] or "",
-        created_at=(
-            created_at.isoformat()
-            if hasattr(created_at, "isoformat")
-            else str(created_at)
-        )
-    )
+    return _build_user_response(current_user)
 
 _PRODUCT_SELECT_SQL = """
     p.id,
@@ -1163,4 +1145,51 @@ def get_customer_impact(current_user: dict = Depends(get_current_user)):
     }
 
 app.include_router(kasir_router)
+
+_KASIR_FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend" / "kasir"
+_KASIR_ALLOWED_PAGES = {
+    "login.html",
+    "dashboard.html",
+    "tenant.html",
+    "transaksi.html",
+    "voucher.html",
+}
+
+
+def _serve_kasir_html(filename: str) -> FileResponse:
+    if filename not in _KASIR_ALLOWED_PAGES:
+        raise HTTPException(status_code=404, detail="Halaman tidak ditemukan.")
+    file_path = _KASIR_FRONTEND_DIR / "pages" / filename
+    if not file_path.is_file():
+        raise HTTPException(status_code=404, detail="Halaman tidak ditemukan.")
+    return FileResponse(
+        file_path,
+        headers={"Cache-Control": "no-store, no-cache, must-revalidate"},
+    )
+
+
+if _KASIR_FRONTEND_DIR.is_dir():
+    app.mount("/css", StaticFiles(directory=_KASIR_FRONTEND_DIR / "css"), name="kasir-css")
+    app.mount("/js", StaticFiles(directory=_KASIR_FRONTEND_DIR / "js"), name="kasir-js")
+    app.mount("/assets", StaticFiles(directory=_KASIR_FRONTEND_DIR / "assets"), name="kasir-assets")
+
+
+@app.get("/", include_in_schema=False)
+def kasir_root_redirect():
+    return RedirectResponse(url="/dashboard", status_code=status.HTTP_302_FOUND)
+
+
+@app.get("/login", include_in_schema=False)
+def kasir_login_page():
+    return _serve_kasir_html("login.html")
+
+
+@app.get("/dashboard", include_in_schema=False)
+def kasir_dashboard_page():
+    return _serve_kasir_html("dashboard.html")
+
+
+@app.get("/pages/{page_name}", include_in_schema=False)
+def kasir_subpage(page_name: str):
+    return _serve_kasir_html(page_name)
 

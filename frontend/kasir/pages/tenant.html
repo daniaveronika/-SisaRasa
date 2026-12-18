@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="/css/dashboard.css">
     <link rel="stylesheet" href="/css/tenant.css">
 
+    <script src="/js/auth.js"></script>
     <script defer src="/js/tenant.js"></script>
     <script src="/js/logout.js" defer></script>
 </head>
@@ -217,8 +218,8 @@
                 <div class="chart-heading">
 
                     <div>
-                        <h2>Stok Penjualan</h2>
-                        <p>Perbandingan persediaan makanan</p>
+                        <h2>Ketersediaan Stok</h2>
+                        <p>Jumlah stok normal yang tersedia saat ini</p>
                     </div>
 
                     <span class="period-pill">Stok Saat Ini</span>
@@ -233,7 +234,7 @@
 
                             <strong id="stock-percent">0%</strong>
 
-                            <span>Terjual</span>
+                            <span>Stok Tersedia</span>
 
                         </div>
 
@@ -243,33 +244,12 @@
 
                 <div class="stock-summary">
 
-                    <div class="stock-row">
-
-                        <span>
-                            <i class="legend-dot initial"></i>
-                            Persediaan Awal
-                        </span>
-
-                        <strong id="initial-stock">0</strong>
-
-                    </div>
-
-                    <div class="stock-row">
-
-                        <span>
-                            <i class="legend-dot sold-stock"></i>
-                            Terjual
-                        </span>
-
-                        <strong id="sold-stock">0</strong>
-
-                    </div>
 
                     <div class="stock-row">
 
                         <span>
                             <i class="legend-dot remaining"></i>
-                            Belum Terjual
+                            Stok Tersedia Saat Ini
                         </span>
 
                         <strong id="remaining-stock">0</strong>
@@ -402,3 +382,4 @@
 </body>
 
 </html>
+

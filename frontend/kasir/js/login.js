@@ -92,6 +92,23 @@ $("modal-close").addEventListener("click", () => {
    API REQUEST
 ========================================= */
 
+function extractErrorMessage(result) {
+    if (!result) return "Something went wrong.";
+    if (typeof result.detail === "string" && result.detail.trim()) {
+        return result.detail;
+    }
+    if (Array.isArray(result.detail) && result.detail.length > 0) {
+        return result.detail
+            .map(item => item?.msg || "")
+            .filter(Boolean)
+            .join(", ") || "Input tidak valid.";
+    }
+    if (typeof result.message === "string" && result.message.trim()) {
+        return result.message;
+    }
+    return "Something went wrong.";
+}
+
 async function request(endpoint, body) {
     const response = await fetch(
         "/api/auth/" + endpoint,
@@ -100,17 +117,19 @@ async function request(endpoint, body) {
             headers: {
                 "Content-Type": "application/json"
             },
-            credentials: "same-origin",
             body: JSON.stringify(body)
         }
     );
 
-    const result = await response.json();
+    let result = null;
+    try {
+        result = await response.json();
+    } catch {
+        result = null;
+    }
 
     if (!response.ok) {
-        throw new Error(
-            result.message || "Something went wrong."
-        );
+        throw new Error(extractErrorMessage(result));
     }
 
     return result;
@@ -120,11 +139,20 @@ async function request(endpoint, body) {
    ROLE REDIRECT
 ========================================= */
 
-function redirectByRole(role) {
-    if (role === "kasir") {
+function redirectByRole(result) {
+    const role = result?.user?.role;
+
+    if (role === "cashier") {
+        if (!result.access_token) {
+            showModal("Access token tidak ditemukan.");
+            return;
+        }
+        window.kasirAuth?.setSession(result.access_token, result.user);
         window.location.replace("/dashboard");
         return;
     }
+
+    window.kasirAuth?.clearSession();
 
     if (role === "tenant" || role === "penjual") {
         const sellerURL =
@@ -138,7 +166,7 @@ function redirectByRole(role) {
     }
 
     showModal(
-        "Your account role is not available."
+        "Akses khusus kasir. Akun ini tidak memiliki izin masuk ke halaman kasir."
     );
 }
 
@@ -190,7 +218,7 @@ $("login-form").addEventListener(
             const result = await request(
                 "login",
                 {
-                    username,
+                    identifier: username,
                     password
                 }
             );
@@ -201,7 +229,7 @@ $("login-form").addEventListener(
                 );
             }
 
-            redirectByRole(result.user.role);
+            redirectByRole(result);
 
         } catch (error) {
             showModal(error.message);
@@ -415,3 +443,18 @@ resetToken = params.get("reset");
 showForm(
     resetToken ? "reset" : "login"
 );
+
+if (!resetToken && window.kasirAuth?.getToken()) {
+    window.kasirAuth
+        .verifyCashierSession()
+        .then(user => {
+            if (user && user.role === "cashier") {
+                window.location.replace("/dashboard");
+            } else {
+                window.kasirAuth.clearSession();
+            }
+        })
+        .catch(() => {
+            window.kasirAuth?.clearSession();
+        });
+}
