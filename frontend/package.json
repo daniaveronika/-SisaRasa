@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "node ../backend/kasir/server.js"
+    "dev": "cd .. && python -m uvicorn backend.pengguna.main:app --reload"
   },
   "keywords": [],
   "author": "",

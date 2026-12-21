@@ -1,89 +1,88 @@
 # SisaRasa Analytics
 
-Aplikasi pencatatan transaksi kasir dan dashboard penjual untuk membantu UMKM memantau penjualan, produksi, sisa makanan, dan rekomendasi produksi hari berikutnya.
+Aplikasi dengan tiga role: Pengguna, Kasir, dan Penjual.
 
-## Teknologi
+## Arsitektur pada source ini
 
-- Frontend: HTML, CSS, JavaScript.
-- Backend kasir: Node.js HTTP server dan penyimpanan transaksi JSON.
-- Backend penjual: Node.js HTTP server dan API JSON.
-- Machine learning: Python, FastAPI, scikit-learn, NumPy.
+- Backend: satu aplikasi FastAPI (`backend/pengguna/main.py`) untuk API ketiga role.
+- Database: PostgreSQL melalui Supabase (`psycopg`).
+- Frontend Pengguna: React + Vite di `frontend/pengguna`.
+- Frontend Kasir: HTML/CSS/JavaScript di `frontend/kasir`, disajikan oleh FastAPI.
+- Frontend Penjual: HTML/CSS/JavaScript di `frontend/penjual`, disajikan oleh FastAPI.
+- Prediksi produksi: modul Python `backend/penjual/ml_model.py`.
 
-> Catatan: versi source ini memakai file JSON, bukan SQLite. File transaksi operasional dibuat saat aplikasi berjalan dan tidak disertakan dalam arsip.
+Catatan: source ini tidak memakai server Node.js terpisah untuk Kasir/Penjual dan tidak memiliki folder `backend/penjual/ml-service` yang disebut di dokumentasi lama.
 
-## Prasyarat
+## Menjalankan backend lokal
 
-- Node.js 18 atau lebih baru.
-- Python 3.10 atau lebih baru.
-- pip.
-
-## Instalasi
-
-Dari folder utama proyek:
+Gunakan Python 3.10+.
 
 ```bash
 python -m venv .venv
 ```
 
-Aktifkan virtual environment, lalu pasang dependensi ML:
+Aktifkan virtual environment, kemudian:
 
 ```bash
-# Windows PowerShell
-.venv\Scripts\Activate.ps1
-pip install -r backend/penjual/ml-service/requirements
-
-# macOS/Linux
-source .venv/bin/activate
-pip install -r backend/penjual/ml-service/requirements
+pip install -r backend/pengguna/requirements.txt
 ```
 
-## Menjalankan aplikasi
+Salin `.env.example` menjadi `.env`, lalu isi:
+- `DATABASE_URL`: connection string PostgreSQL/Supabase.
+- `SISARASA_SECRET_KEY`: secret acak yang kuat dan hanya disimpan di environment server.
+- `ALLOWED_ORIGINS`: origin frontend yang diizinkan, dipisahkan koma.
 
-Buka tiga terminal dari folder utama proyek.
-
-**Terminal 1 — backend kasir**
+Jalankan dari folder utama proyek:
 
 ```bash
-npm run kasir
+python -m uvicorn backend.pengguna.main:app --reload
 ```
 
-Kasir berjalan di `http://127.0.0.1:3101`.
+API tersedia di `http://127.0.0.1:8000`.
+Dokumentasi API tersedia di `/docs`.
 
-**Terminal 2 — backend penjual**
+## Frontend Pengguna
 
 ```bash
-npm run penjual
+cd frontend/pengguna
+npm ci
 ```
 
-Penjual berjalan di `http://127.0.0.1:3102`.
+Buat `frontend/pengguna/.env` dengan:
 
-**Terminal 3 — layanan machine learning**
+```env
+VITE_API_BASE_URL=http://127.0.0.1:8000/api
+```
+
+Kemudian:
 
 ```bash
-npm run ml
+npm run dev
 ```
 
-ML berjalan di `http://127.0.0.1:8001`; pemeriksaan status tersedia di `/health`.
+## Frontend Kasir dan Penjual
 
-## Akun demo
+Keduanya disajikan oleh backend FastAPI pada origin yang sama:
+- Kasir: `/login`, `/dashboard`, dan `/pages/...`
+- Penjual: `/penjual/pages/dashboard.html`
 
-| Aplikasi | Username | Password |
-|---|---|---|
-| Kasir | `kasir` | `Kasir123!` |
-| Penjual | `tenant` | `Tenant123!` |
+Login dan hak akses ditentukan oleh role akun pada database.
 
-Ganti kredensial demo dan tambahkan mekanisme pengelolaan akun yang aman sebelum dipakai di lingkungan produksi. Akun penjual demo pada file JSON hanya untuk pengujian lokal.
+## Deployment Render
 
-## Integrasi kasir → penjual → ML
+Blueprint tersedia di `render.yaml`. Sebelum deploy:
 
-1. Kasir menyimpan checkout ke `backend/kasir/transaksi-data.json`.
-2. Item transaksi menyimpan `id`, `tenantId`, `name`, `price`, `quantity`, dan `total`.
-3. Backend penjual membaca file transaksi kasir yang sama, lalu menyaring item berdasarkan `tenantId` akun penjual.
-4. Riwayat penjualan per produk dikirim ke layanan ML saat penjual meminta prediksi.
-5. ML mengelompokkan unit terjual per tanggal. Jika tersedia setidaknya delapan hari kalender, Random Forest dilatih dari histori aktual tersebut; jika belum, sistem memakai weighted moving average dan menandai metode fallback.
-6. Rekomendasi produksi adalah hasil forecast penjualan ditambah buffer 5%. Tanpa riwayat transaksi, sistem tidak mengarang angka dan mengembalikan rekomendasi nol.
+1. Siapkan database PostgreSQL/Supabase dan seluruh tabel, constraint, index, serta data role yang dibutuhkan aplikasi.
+2. Deploy service `sisarasa-api`.
+3. Isi environment variable backend: `DATABASE_URL`, `SISARASA_SECRET_KEY`, dan `ALLOWED_ORIGINS`.
+4. Deploy static site `sisarasa-pengguna`.
+5. Isi `VITE_API_BASE_URL` pada static site dengan URL backend ditambah `/api`, misalnya `https://NAMA-API.onrender.com/api`.
+6. Isi `ALLOWED_ORIGINS` pada backend dengan URL static site Pengguna yang sebenarnya.
+7. Uji login dan alur transaksi untuk ketiga role setelah deploy.
 
-## Pemeriksaan kode
+Jangan memasukkan `.env` ke ZIP, Git, atau repositori publik. Gunakan environment variables pada platform hosting.
+
+## Pemeriksaan yang tersedia
 
 Pemeriksaan sintaks JavaScript:
 
@@ -91,17 +90,18 @@ Pemeriksaan sintaks JavaScript:
 npm run check:js
 ```
 
-Pemeriksaan Python:
+Pemeriksaan sintaks Python:
 
 ```bash
-python -m compileall backend/penjual/ml-service
+python -m compileall backend
 ```
 
-## Catatan penting
+Pemeriksaan sintaks tidak membuktikan koneksi database, kesesuaian skema SQL, maupun seluruh alur bisnis sudah benar.
 
-- Kasir dan penjual harus dijalankan pada komputer yang sama karena integrasi saat ini membaca file transaksi JSON bersama. Jangan jalankan dua salinan proyek yang berbeda dan berharap datanya otomatis tersinkron.
-- File JSON cocok untuk demo/prototipe lokal. Untuk penggunaan multi-user/produksi, pindahkan transaksi, akun, dan data produk ke database dengan transaksi atomik dan kontrol akses.
-- ML membutuhkan histori transaksi harian. Hasil prediksi belum dapat dianggap akurat secara statistik sebelum tersedia data operasional yang cukup dan evaluasi pada data uji terpisah.
+## Keterbatasan yang masih perlu diselesaikan
 
-
-Login penjual telah diselaraskan secara visual dengan login kasir: layout dua kolom, panel identitas di kiri, form di kanan, latar gradasi hijau, aksen lime, dan responsif mobile. ID loginForm, username, password, loginError dipertahankan sehingga auth.js tetap berfungsi.
+- Source archive ini belum menyertakan migration/schema SQL lengkap untuk membuat database dari nol.
+- Pembayaran pada sisi Pengguna masih simulasi, bukan integrasi payment gateway.
+- Fallback demo di frontend Pengguna menggunakan localStorage dan tidak boleh dianggap sebagai autentikasi produksi.
+- UI Kasir masih menawarkan pemulihan kata sandi, tetapi backend belum menyediakan endpoint forgot-password/reset-password.
+- Prediksi produksi harus dievaluasi dengan data historis nyata sebelum dipakai sebagai dasar keputusan operasional.
