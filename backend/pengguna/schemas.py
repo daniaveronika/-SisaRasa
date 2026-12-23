@@ -138,4 +138,3 @@ class PaymentResultResponse(BaseModel):
     payment_method: Optional[str] = None
     paid_at: Optional[str] = None
     voucher: Optional[VoucherResponse] = None
-

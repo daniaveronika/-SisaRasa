@@ -12,7 +12,6 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from .database import get_connection
 
-
 # Konfigurasi token
 SECRET_KEY = os.getenv("SISARASA_SECRET_KEY")
 

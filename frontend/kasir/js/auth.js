@@ -27,7 +27,9 @@
         ...SELLER_ROLES,
     ];
 
-    const LOGIN_URL = "/pages/login.html";
+    // Endpoint login bersama dari backend FastAPI.
+    const LOGIN_URL = "/login";
+
     const CASHIER_DASHBOARD = "/dashboard";
     const SELLER_DASHBOARD = "/penjual/pages/dashboard.html";
 
@@ -66,16 +68,14 @@
 
     function getToken() {
         try {
-            const currentToken =
-                localStorage.getItem(TOKEN_KEY);
+            const currentToken = localStorage.getItem(TOKEN_KEY);
 
             if (currentToken) {
                 return currentToken;
             }
 
             // Ambil token lama jika token baru belum tersedia.
-            const oldToken =
-                localStorage.getItem(OLD_TOKEN_KEY);
+            const oldToken = localStorage.getItem(OLD_TOKEN_KEY);
 
             if (oldToken) {
                 localStorage.setItem(TOKEN_KEY, oldToken);
@@ -83,6 +83,7 @@
             }
 
             return null;
+
         } catch (error) {
             console.error("Gagal membaca token:", error);
             return null;
@@ -134,10 +135,12 @@
             // dengan halaman kasir yang belum diperbarui.
             if (isCashierRole(role)) {
                 localStorage.setItem(OLD_TOKEN_KEY, token);
+
                 localStorage.setItem(
                     OLD_USER_KEY,
                     JSON.stringify(user)
                 );
+
             } else {
                 // Jangan menyimpan sesi penjual sebagai sesi kasir.
                 localStorage.removeItem(OLD_TOKEN_KEY);
@@ -199,6 +202,7 @@
         const normalizedRole = normalizeRole(role);
 
         if (isSellerPage()) {
+
             if (isSellerRole(normalizedRole)) {
                 return;
             }
@@ -207,7 +211,9 @@
                 location.replace(CASHIER_DASHBOARD);
                 return;
             }
+
         } else {
+
             if (isCashierRole(normalizedRole)) {
                 return;
             }
@@ -243,10 +249,12 @@
                     "/api/auth/me",
                     {
                         method: "GET",
+
                         headers: {
                             Authorization: `Bearer ${token}`,
                             Accept: "application/json",
                         },
+
                         cache: "no-store",
                         credentials: "same-origin",
                     }
@@ -405,11 +413,14 @@
             const role = normalizeRole(user.role);
 
             if (isSellerPage()) {
+
                 if (!isSellerRole(role)) {
                     redirectByRole(role);
                     return;
                 }
+
             } else {
+
                 if (!isCashierRole(role)) {
                     redirectByRole(role);
                     return;

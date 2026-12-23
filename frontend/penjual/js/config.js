@@ -7,45 +7,47 @@
  *
  * Menggunakan:
  * - Domain API yang sama dengan Kasir.
- * - Token autentikasi dari kasirAuth.
+ * - Token autentikasi bersama dari kasirAuth.
  * - Endpoint backend yang sama.
  */
 
 // Kosong berarti menggunakan domain yang sedang dibuka.
 window.API_BASE = "";
 
+
 /**
  * Fungsi utama untuk melakukan request ke backend.
  *
  * @param {string} url - Endpoint API.
  * @param {object} options - Konfigurasi fetch.
- * @returns {Promise<any>} - Data JSON dari backend.
+ * @returns {Promise<any>} - Data JSON.
  */
 window.api = async function api(url, options = {}) {
-    // Ambil token dari session autentikasi Kasir.
+
+    // Ambil token dari autentikasi bersama Kasir.
     const token = window.kasirAuth?.getToken?.();
 
     // Siapkan headers.
-    const headers = {
-        ...(options.headers || {}),
-    };
+    const headers = new Headers(options.headers || {});
 
-    // Tambahkan Content-Type hanya jika request memiliki body JSON.
+    // Tambahkan Content-Type jika request memiliki body JSON.
     if (
         options.body &&
         typeof options.body === "string" &&
-        !headers["Content-Type"] &&
-        !headers["content-type"]
+        !headers.has("Content-Type")
     ) {
-        headers["Content-Type"] = "application/json";
+        headers.set("Content-Type", "application/json");
     }
 
     // Gunakan token autentikasi yang sama dengan Kasir.
     if (token) {
-        headers.Authorization = `Bearer ${token}`;
+        headers.set(
+            "Authorization",
+            `Bearer ${token}`
+        );
     }
 
-    // Pastikan URL endpoint diawali dengan slash.
+    // Pastikan URL endpoint diawali slash.
     const endpoint = url.startsWith("/")
         ? url
         : `/${url}`;
@@ -61,6 +63,7 @@ window.api = async function api(url, options = {}) {
                 headers,
             }
         );
+
     } catch (error) {
         console.error("API connection error:", error);
 
@@ -70,7 +73,8 @@ window.api = async function api(url, options = {}) {
     }
 
     // Ambil respons dalam format JSON.
-    const contentType = response.headers.get("content-type") || "";
+    const contentType =
+        response.headers.get("content-type") || "";
 
     let payload;
 
@@ -82,14 +86,18 @@ window.api = async function api(url, options = {}) {
 
     // Tangani respons gagal.
     if (!response.ok) {
+
         if (response.status === 401) {
+
             // Hapus session bersama Kasir.
             window.kasirAuth?.clearSession?.();
 
             // Kembali ke halaman login bersama.
-            window.location.replace("/pages/login.html");
+            window.location.replace("/login");
 
-            throw new Error("Sesi login telah berakhir. Silakan login kembali.");
+            throw new Error(
+                "Sesi login telah berakhir. Silakan login kembali."
+            );
         }
 
         if (response.status === 403) {
@@ -112,8 +120,9 @@ window.api = async function api(url, options = {}) {
     return payload;
 };
 
+
 /**
- * Fungsi untuk melakukan GET request.
+ * Fungsi GET request.
  */
 window.apiGet = function apiGet(url, options = {}) {
     return window.api(url, {
@@ -122,53 +131,57 @@ window.apiGet = function apiGet(url, options = {}) {
     });
 };
 
+
 /**
- * Fungsi untuk melakukan POST request.
+ * Fungsi POST request.
  */
 window.apiPost = function apiPost(url, data = {}, options = {}) {
     return window.api(url, {
         ...options,
         method: "POST",
         headers: {
-            "Content-Type": "application/json",
             ...(options.headers || {}),
+            "Content-Type": "application/json",
         },
         body: JSON.stringify(data),
     });
 };
 
+
 /**
- * Fungsi untuk melakukan PUT request.
+ * Fungsi PUT request.
  */
 window.apiPut = function apiPut(url, data = {}, options = {}) {
     return window.api(url, {
         ...options,
         method: "PUT",
         headers: {
-            "Content-Type": "application/json",
             ...(options.headers || {}),
+            "Content-Type": "application/json",
         },
         body: JSON.stringify(data),
     });
 };
 
+
 /**
- * Fungsi untuk melakukan PATCH request.
+ * Fungsi PATCH request.
  */
 window.apiPatch = function apiPatch(url, data = {}, options = {}) {
     return window.api(url, {
         ...options,
         method: "PATCH",
         headers: {
-            "Content-Type": "application/json",
             ...(options.headers || {}),
+            "Content-Type": "application/json",
         },
         body: JSON.stringify(data),
     });
 };
 
+
 /**
- * Fungsi untuk melakukan DELETE request.
+ * Fungsi DELETE request.
  */
 window.apiDelete = function apiDelete(url, options = {}) {
     return window.api(url, {
